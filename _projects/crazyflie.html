@@ -1,12 +1,12 @@
 ---
 layout: project-base
-title: "Crazy Drone: Contouring MPC and a Distilled Neural Tracker for Crazyflie Racing"
+title: "Crazyflie: MPCC and a Distilled Neural Tracker for Drone Racing"
 date: 2026-11-13
-description: A Crazyflie 2.1 races through gates under every stress test of the course README (shifted gates, obstacles on the line, wind, collision impulses, battery sag, a weak motor). A model predictive contouring controller finishes 495/506 stress-test races; a 35k-parameter network distilled from it finishes 468/506 at 0.36 ms per step, with no solver on board.
+description: A Crazyflie 2.1 races through gates at up to 2.8 m/s with a contouring MPC (MPCC) and a neural tracker distilled from it. Under every stress test of the course README, MPCC finishes 495 of 506 races and the network 468.
 math: true
 nerfies_credit: true
 og_image: /assets/project/crazy_drone/poster_mpcc.jpg
-card_title: "Crazy Drone: Contouring MPC and a Distilled Neural Tracker for Crazyflie Racing"
+card_title: "Crazyflie: MPCC and a Distilled Neural Tracker for Drone Racing"
 card_meta: ECE 484 Principles of Safe Autonomy &middot; Fall 2026 &middot; Team ZJUI Meta
 card_image: /assets/project/crazy_drone/poster_mpcc.jpg
 card_video: /assets/project/crazy_drone/teaser.mp4
@@ -19,7 +19,7 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
 <section class="pj-hero">
   <div class="pj-container">
     <div class="pj-venue">ECE 484 Principles of Safe Autonomy &middot; UIUC &middot; Fall 2026</div>
-    <h1 class="pj-title"><span class="pj-title-name">Crazy Drone</span>: Contouring MPC and a Distilled Neural Tracker for Crazyflie Racing</h1>
+    <h1 class="pj-title is-oneline"><span class="pj-title-name">Crazyflie</span>: MPCC and a Distilled Neural Tracker for Drone Racing</h1>
 
     <div class="pj-authors">
       <span class="author"><a href="{{ '/' | relative_url }}">Hanbin Zheng</a><sup>1,2</sup></span>
@@ -35,7 +35,6 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
 
     <div class="pj-buttons">
       <a class="pj-btn" href="{{ team_site }}"><i class="fa-solid fa-globe"></i><span>Team Site</span></a>
-      <a class="pj-btn" href="#videos"><i class="fa-brands fa-youtube"></i><span>Videos</span></a>
       <a class="pj-btn" href="{{ A }}mpcc_report.pdf"><i class="fa-solid fa-file-pdf"></i><span>MPCC Report</span></a>
       <a class="pj-btn" href="{{ A }}mpcc_solver_tutorial.pdf"><i class="fa-solid fa-file-pdf"></i><span>Solver Tutorial</span></a>
       <a class="pj-btn" href="{{ A }}distill_report.pdf"><i class="fa-solid fa-file-pdf"></i><span>Distillation Report</span></a>
@@ -49,7 +48,7 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   <div class="pj-container">
     <video src="{{ A }}teaser.mp4" poster="{{ A }}poster_mpcc.jpg" autoplay loop muted playsinline preload="auto"></video>
     <p class="pj-caption">
-      <strong>Crazy Drone</strong> flies a 43&nbsp;g Crazyflie through gate courses at up to 2.8&nbsp;m/s. The light-blue curve is the
+      Our MPCC flies a 43&nbsp;g <strong>Crazyflie</strong> through gate courses at up to 2.8&nbsp;m/s. The light-blue curve is the
       reference path; the orange dots are the 1&nbsp;s trajectory the contouring MPC plans and re-solves every 10&nbsp;ms.
     </p>
   </div>
@@ -206,9 +205,9 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
       </p>
       \[
         \begin{aligned}
-          \dot{\mathbf{v}} &= \tfrac{1}{m} R(\boldsymbol\eta)\begin{bmatrix}0\\0\\c_f f\end{bmatrix} + \mathbf{g}
-          + \tfrac{1}{m} R D R^\top \mathbf{v} + \hat{\mathbf{d}}, \\
-          \ddot{\boldsymbol\eta} &= \mathbf{a}_\eta \odot \boldsymbol\eta + \mathbf{b}_\eta \odot \dot{\boldsymbol\eta} + \mathbf{c}_\eta \odot \boldsymbol\eta_c + \hat{\mathbf{b}}, \\
+          \dot{\mathbf{v}} &= \tfrac{1}{m} R(\boldsymbol\eta)\,[\,0,\ 0,\ c_f f\,]^\top + \mathbf{g}
+          + \tfrac{1}{m} R D R^\top \mathbf{v} + \hat{\mathbf{d}}, \\[6pt]
+          \ddot{\boldsymbol\eta} &= \mathbf{a}_\eta \odot \boldsymbol\eta + \mathbf{b}_\eta \odot \dot{\boldsymbol\eta} + \mathbf{c}_\eta \odot \boldsymbol\eta_c + \hat{\mathbf{b}}, \\[6pt]
           \dot f &= \tfrac{1}{\tau_f}(f_c - f).
         \end{aligned}
       \]
@@ -380,19 +379,9 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   <div class="pj-container">
     <h2 class="pj-section-title">Results</h2>
 
-    <figure class="pj-figure pj-tracks">
-      <div class="pj-legend">
-        <span><i class="line" style="background: var(--pj-accent)"></i>MPCC (acados, full speed)</span>
-        <span><i class="line" style="background: var(--pj-accent-2)"></i>NN tracker (128&times;128, speed 0.8)</span>
-        <span><i class="line is-gate"></i>gate frame</span>
-        <span><i class="cross">&times;</i>obstacle</span>
-      </div>
-      <img class="only-light" src="{{ A }}topview-circle-light.svg" alt="Top view of five-lap flights on the circle track; the MPCC and network trajectories nearly coincide" loading="lazy">
-      <img class="only-dark" src="{{ A }}topview-circle-dark.svg" alt="Top view of five-lap flights on the circle track; the MPCC and network trajectories nearly coincide" loading="lazy">
-      <img class="only-light" src="{{ A }}topview-uturn-light.svg" alt="Top view of five-lap flights on the U-turn track; the MPCC and network trajectories nearly coincide" loading="lazy">
-      <img class="only-dark" src="{{ A }}topview-uturn-dark.svg" alt="Top view of five-lap flights on the U-turn track; the MPCC and network trajectories nearly coincide" loading="lazy">
-      <img class="only-light" src="{{ A }}topview-lemniscate-light.svg" alt="Top view of five-lap flights on the lemniscate track; the MPCC and network trajectories nearly coincide" loading="lazy">
-      <img class="only-dark" src="{{ A }}topview-lemniscate-dark.svg" alt="Top view of five-lap flights on the lemniscate track; the MPCC and network trajectories nearly coincide" loading="lazy">
+    <figure class="pj-figure">
+      <img class="only-light" src="{{ A }}topview-light.svg" alt="Top views of five-lap flights on the circle, U-turn and lemniscate tracks; the MPCC and network trajectories nearly coincide" loading="lazy">
+      <img class="only-dark" src="{{ A }}topview-dark.svg" alt="Top views of five-lap flights on the circle, U-turn and lemniscate tracks; the MPCC and network trajectories nearly coincide" loading="lazy">
       <figcaption>
         Five laps on each provided track (top view, same seed, default disturbances). <strong>Blue</strong>: MPCC at full speed. <strong>Orange</strong>: the
         distilled network at speed 0.8, which has never seen these tracks. Gate frames are drawn with the crossing direction as an arrow; &times; marks an
@@ -491,12 +480,12 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     <h2 class="pj-section-title">BibTeX</h2>
     <div class="pj-bib">
       <button class="pj-copy" type="button" data-target="bibtex">copy</button>
-      <pre id="bibtex"><code>@misc{zheng2026crazydrone,
-  title  = {Crazy Drone: Contouring MPC and a Distilled Neural Tracker for Crazyflie Racing},
+      <pre id="bibtex"><code>@misc{zheng2026crazyflie,
+  title  = {Crazyflie: MPCC and a Distilled Neural Tracker for Drone Racing},
   author = {Zheng, Hanbin and Wang, Shengrui and Wang, Siyuan and Li, Xiang},
   note   = {ECE 484 Final Project, University of Illinois Urbana-Champaign},
   year   = {2026},
-  url    = {https://hanbinzheng.github.io/project/crazy_drone/}
+  url    = {https://hanbinzheng.github.io/project/crazyflie/}
 }</code></pre>
     </div>
   </div>
