@@ -343,10 +343,13 @@ a:hover {
 
 /* ---------- videos ---------- */
 
+/* One video per row, as wide as the text column. */
 .pj-videos {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
+  grid-template-columns: 1fr;
+  gap: 36px;
+  max-width: var(--pj-text-width);
+  margin: 34px auto 0;
 }
 
 .pj-video-card h3 {
@@ -495,6 +498,16 @@ a:hover {
   color: var(--pj-text);
 }
 
+/* Stacked per-track plots: legend as wide as the text, each plot 3/4 of it. */
+.pj-tracks img {
+  width: calc(0.75 * var(--pj-text-width));
+  margin-bottom: 18px;
+}
+
+.pj-tracks img.legend {
+  width: var(--pj-text-width);
+}
+
 .pj-two {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -571,6 +584,13 @@ html:not([data-theme="dark"]) .only-dark {
 .pj-table-wrap {
   margin: 18px 0 8px;
   overflow-x: auto;
+}
+
+/* Tables no wider than the text column, centred. */
+.pj-table-wrap.is-text {
+  max-width: var(--pj-text-width);
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .pj-table {
@@ -688,6 +708,14 @@ html:not([data-theme="dark"]) .only-dark {
 .pj-refs li {
   margin-bottom: 6px;
   text-align: left;
+  scroll-margin-top: 24px;
+}
+
+/* In-text citations jump to the reference list; highlight the target. */
+.pj-refs li:target {
+  border-radius: 4px;
+  background: var(--pj-surface);
+  outline: 6px solid var(--pj-surface);
 }
 
 /* ---------- /project/ index ---------- */

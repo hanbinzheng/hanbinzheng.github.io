@@ -67,10 +67,10 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
       motor, a shorter sensor range, all of them at once, and the environment's own random layouts.
     </p>
     <p>
-      Our first controller adapts <strong>Model Predictive Contouring Control</strong> (MPCC) [1] to this interface. Instead of tracking a timed
+      Our first controller adapts <strong>Model Predictive Contouring Control</strong> (MPCC) <a class="pj-cite" href="#ref-1">[1]</a> to this interface. Instead of tracking a timed
       reference, the optimizer chooses its own progress along an arc-length path and trades speed against a gate-aware contouring error. It
       uses the system-identified closed-loop attitude model of the drone, a soft safe corridor around gate frames and obstacles, two disturbance
-      observers, and replanning in about 1&nbsp;ms whenever a gate is revealed. Solved with acados [2] in 0.95&nbsp;ms per control step (median),
+      observers, and replanning in about 1&nbsp;ms whenever a gate is revealed. Solved with acados <a class="pj-cite" href="#ref-2">[2]</a> in 0.95&nbsp;ms per control step (median),
       it finishes <strong>324 of 330</strong> stress-test races on the three provided tracks and 171 of 176 on held-out random tracks.
     </p>
     <p>
@@ -91,41 +91,6 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
       <div class="pj-stat"><span class="num">312/330</span><span class="label">Distilled network, same races, on tracks never seen in training</span></div>
       <div class="pj-stat"><span class="num">17.1&nbsp;s</span><span class="label">Mean time for 5 laps of the U-turn track (MPCC, no extra stress)</span></div>
       <div class="pj-stat"><span class="num">0.36&nbsp;ms</span><span class="label">Network control step, vs. 0.95&nbsp;ms for MPCC (median, whole step, one core)</span></div>
-    </div>
-  </div>
-</section>
-
-<!-- ================================================================ VIDEOS -->
-<section class="pj-section is-shaded" id="videos">
-  <div class="pj-container">
-    <h2 class="pj-section-title">Simulation Videos</h2>
-    <div class="pj-videos">
-      <div class="pj-video-card">
-        <h3>Model Predictive Contouring Control</h3>
-        <button class="pj-yt" type="button" data-id="E5Mg6_XzqIM" aria-label="Play the MPCC simulation video">
-          <img src="{{ A }}poster_mpcc.jpg" alt="MuJoCo view of the drone flying through orange gates with its MPC prediction drawn as dots" loading="lazy">
-          <span class="play" aria-hidden="true"></span>
-          <span class="badge">MPCC &middot; 0:36</span>
-        </button>
-        <div class="pj-video-links">
-          <a href="https://youtu.be/E5Mg6_XzqIM"><i class="fa-brands fa-youtube"></i> YouTube</a>
-          <a href="https://b23.tv/2BIfKiX"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
-        </div>
-        <p>acados SQP-RTI at 100&nbsp;Hz; the orange dots are the 25-stage, 1&nbsp;s prediction.</p>
-      </div>
-      <div class="pj-video-card">
-        <h3>Learning-Based Tracker (Distilled MPCC)</h3>
-        <button class="pj-yt" type="button" data-id="CASnObq0pI8" aria-label="Play the learning-based controller simulation video">
-          <img src="{{ A }}poster_nn_tracker.jpg" alt="MuJoCo view of the drone flying through orange gates with the path ahead drawn in green" loading="lazy">
-          <span class="play" aria-hidden="true"></span>
-          <span class="badge">NN tracker &middot; 0:35</span>
-        </button>
-        <div class="pj-video-links">
-          <a href="https://youtu.be/CASnObq0pI8"><i class="fa-brands fa-youtube"></i> YouTube</a>
-          <a href="https://b23.tv/INTonYQ"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
-        </div>
-        <p>Recorded with the earlier version (an ensemble of five 64&times;64 networks); the green curve is the 2.8&nbsp;m of path the network sees.</p>
-      </div>
     </div>
   </div>
 </section>
@@ -160,11 +125,11 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     <h3 class="pj-sub">The README stress tests</h3>
     <p>
       The course README lists the challenges the hidden evaluation tracks may contain. We turned each of them into a test condition, added on top of
-      the default disturbances (<code>scripts/stress_test.py</code>; magnitudes are the README / <code>stress.py</code> example values):
+      the default disturbances:
     </p>
   </div>
   <div class="pj-container">
-    <div class="pj-table-wrap">
+    <div class="pj-table-wrap is-text">
       <table class="pj-table">
         <thead>
           <tr><th>Condition</th><th style="text-align: left">Setting</th></tr>
@@ -234,16 +199,18 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
 
       <h3 class="pj-sub">Adapting the paper to our Crazyflie drone</h3>
       <p>
-        Romero et al. [1] control a 0.85&nbsp;kg racing quadrotor through its four rotor thrusts. Our Crazyflie weighs 43&nbsp;g and only accepts attitude and
+        Romero et al. <a class="pj-cite" href="#ref-1">[1]</a> control a 0.85&nbsp;kg racing quadrotor through its four rotor thrusts. Our Crazyflie weighs 43&nbsp;g and only accepts attitude and
         collective-thrust commands, so
         we use the model the simulator integrates, which is a <strong>system-identified model of the closed loop</strong> &ldquo;Crazyflie + onboard
         attitude controller&rdquo;:
       </p>
       \[
-        \dot{\mathbf{v}} = \tfrac{1}{m} R(\boldsymbol\eta)\begin{bmatrix}0\\0\\c_f f\end{bmatrix} + \mathbf{g}
-        + \tfrac{1}{m} R D R^\top \mathbf{v} + \hat{\mathbf{d}}, \qquad
-        \ddot{\boldsymbol\eta} = \mathbf{a}_\eta \odot \boldsymbol\eta + \mathbf{b}_\eta \odot \dot{\boldsymbol\eta} + \mathbf{c}_\eta \odot \boldsymbol\eta_c + \hat{\mathbf{b}}, \qquad
-        \dot f = \tfrac{1}{\tau_f}(f_c - f).
+        \begin{aligned}
+          \dot{\mathbf{v}} &= \tfrac{1}{m} R(\boldsymbol\eta)\begin{bmatrix}0\\0\\c_f f\end{bmatrix} + \mathbf{g}
+          + \tfrac{1}{m} R D R^\top \mathbf{v} + \hat{\mathbf{d}}, \\
+          \ddot{\boldsymbol\eta} &= \mathbf{a}_\eta \odot \boldsymbol\eta + \mathbf{b}_\eta \odot \dot{\boldsymbol\eta} + \mathbf{c}_\eta \odot \boldsymbol\eta_c + \hat{\mathbf{b}}, \\
+          \dot f &= \tfrac{1}{\tau_f}(f_c - f).
+        \end{aligned}
       \]
       <p>
         Each Euler angle responds like a damped spring to its command (roll/pitch: 13.7&nbsp;rad/s, damping 0.46, steady-state gain 0.73), and the
@@ -292,15 +259,33 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
       </ul>
     </div>
 
-    <div class="pj-two" style="margin-top: 26px">
-      <figure class="pj-figure is-rounded">
-        <img src="{{ A }}mpc_render.png" alt="3D view: the drone between two gates with a light-blue reference path and an orange dotted MPC prediction" loading="lazy">
-        <figcaption>Reference path (light blue) and the 1&nbsp;s MPC prediction (orange) in the simulator.</figcaption>
-      </figure>
-      <figure class="pj-figure is-paper">
-        <img src="{{ A }}predictions.png" alt="Two top-view snapshots of the path ahead and the MPC prediction, which leaves the path between gates and rejoins it inside the gates" loading="lazy">
-        <figcaption>Top view at two instants. The prediction (orange) cuts the corner between gates and rejoins the path inside them.</figcaption>
-      </figure>
+    <div class="pj-videos" id="videos">
+      <div class="pj-video-card">
+        <h3>Simulation</h3>
+        <button class="pj-yt" type="button" data-id="E5Mg6_XzqIM" aria-label="Play the MPCC simulation video">
+          <img src="{{ A }}poster_mpcc.jpg" alt="MuJoCo view of the drone flying through orange gates with its MPC prediction drawn as dots" loading="lazy">
+          <span class="play" aria-hidden="true"></span>
+          <span class="badge">MPCC simulation &middot; 0:36</span>
+        </button>
+        <div class="pj-video-links">
+          <a href="https://youtu.be/E5Mg6_XzqIM"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a href="https://b23.tv/2BIfKiX"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
+        </div>
+        <p>acados SQP-RTI at 100&nbsp;Hz; the orange dots are the 25-stage, 1&nbsp;s prediction.</p>
+      </div>
+      <div class="pj-video-card">
+        <h3>Real-World Deployment</h3>
+        <button class="pj-yt" type="button" data-id="USjj85GFt5I" aria-label="Play the MPCC deployment video">
+          <img src="{{ A }}poster_mpcc_deploy.jpg" alt="Lab with three ring gates on stands over blue floor mats, where the real Crazyflie flies the course" loading="lazy">
+          <span class="play" aria-hidden="true"></span>
+          <span class="badge">MPCC deployment &middot; 0:45</span>
+        </button>
+        <div class="pj-video-links">
+          <a href="https://youtu.be/USjj85GFt5I"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a href="https://b23.tv/Rr6j5d4"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
+        </div>
+        <p>MPCC flying a real Crazyflie&nbsp;2.1 through the lab's ring gates.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -346,10 +331,10 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
         magnitude. The three provided tracks are held out for testing.
       </p>
       <p>
-        Behaviour cloning alone suffers from distribution shift: small errors compound into states the expert never visited [6]. With <strong>DAgger</strong> [3],
+        Behaviour cloning alone suffers from distribution shift: small errors compound into states the expert never visited <a class="pj-cite" href="#ref-6">[6]</a>. With <strong>DAgger</strong> <a class="pj-cite" href="#ref-3">[3]</a>,
         the student flies and MPCC labels every visited state in shadow mode. If the student leaves the corridor by more than 2&nbsp;cm, MPCC takes over
         for 1&nbsp;s, still labelling, which yields exactly the recovery data the student needs. A fifth of the episodes are MPCC flights with correlated
-        command noise (DART [4]). Behaviour cloning on 600 episodes plus seven DAgger iterations of 400 episodes give 3.7&nbsp;M samples in 78&nbsp;minutes on
+        command noise (DART <a class="pj-cite" href="#ref-4">[4]</a>). Behaviour cloning on 600 episodes plus seven DAgger iterations of 400 episodes give 3.7&nbsp;M samples in 78&nbsp;minutes on
         one laptop CPU.
       </p>
 
@@ -365,11 +350,27 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
 
       <h3 class="pj-sub">What did not pay off</h3>
       <p>
-        PPO fine-tuning [5] of an earlier version did not improve it (two runs of about 1M steps): rare near-misses at gate frames are too noisy a signal at
+        PPO fine-tuning <a class="pj-cite" href="#ref-5">[5]</a> of an earlier version did not improve it (two runs of about 1M steps): rare near-misses at gate frames are too noisy a signal at
         that budget. An ensemble of five 128&times;128 networks was better on validation tracks at
         full speed but not on the test at speed 0.8, so the single network is the default. In the earlier version, an ensemble of five 64&times;64
         networks (67k parameters) had finished 88 of 90 races with shifted gates and wind only.
       </p>
+    </div>
+
+    <div class="pj-videos">
+      <div class="pj-video-card">
+        <h3>Simulation</h3>
+        <button class="pj-yt" type="button" data-id="CASnObq0pI8" aria-label="Play the learning-based controller simulation video">
+          <img src="{{ A }}poster_nn_tracker.jpg" alt="MuJoCo view of the drone flying through orange gates with the path ahead drawn in green" loading="lazy">
+          <span class="play" aria-hidden="true"></span>
+          <span class="badge">NN tracker simulation &middot; 0:35</span>
+        </button>
+        <div class="pj-video-links">
+          <a href="https://youtu.be/CASnObq0pI8"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a href="https://b23.tv/INTonYQ"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
+        </div>
+        <p>Recorded with the earlier version (an ensemble of five 64&times;64 networks); the green curve is the 2.8&nbsp;m of path the network sees.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -379,9 +380,15 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   <div class="pj-container">
     <h2 class="pj-section-title">Results</h2>
 
-    <figure class="pj-figure">
-      <img class="only-light" src="{{ A }}topview-light.svg" alt="Top views of five-lap flights on the circle, U-turn and lemniscate tracks; the MPCC and network trajectories nearly coincide" loading="lazy">
-      <img class="only-dark" src="{{ A }}topview-dark.svg" alt="Top views of five-lap flights on the circle, U-turn and lemniscate tracks; the MPCC and network trajectories nearly coincide" loading="lazy">
+    <figure class="pj-figure pj-tracks">
+      <img class="legend only-light" src="{{ A }}topview-legend-light.svg" alt="Legend: blue line MPCC, orange line NN tracker, black bar gate frame, cross obstacle" loading="lazy">
+      <img class="legend only-dark" src="{{ A }}topview-legend-dark.svg" alt="Legend: blue line MPCC, orange line NN tracker, black bar gate frame, cross obstacle" loading="lazy">
+      <img class="only-light" src="{{ A }}topview-circle-light.svg" alt="Top view of five-lap flights on the circle track; the MPCC and network trajectories nearly coincide" loading="lazy">
+      <img class="only-dark" src="{{ A }}topview-circle-dark.svg" alt="Top view of five-lap flights on the circle track; the MPCC and network trajectories nearly coincide" loading="lazy">
+      <img class="only-light" src="{{ A }}topview-uturn-light.svg" alt="Top view of five-lap flights on the U-turn track; the MPCC and network trajectories nearly coincide" loading="lazy">
+      <img class="only-dark" src="{{ A }}topview-uturn-dark.svg" alt="Top view of five-lap flights on the U-turn track; the MPCC and network trajectories nearly coincide" loading="lazy">
+      <img class="only-light" src="{{ A }}topview-lemniscate-light.svg" alt="Top view of five-lap flights on the lemniscate track; the MPCC and network trajectories nearly coincide" loading="lazy">
+      <img class="only-dark" src="{{ A }}topview-lemniscate-dark.svg" alt="Top view of five-lap flights on the lemniscate track; the MPCC and network trajectories nearly coincide" loading="lazy">
       <figcaption>
         Five laps on each provided track (top view, same seed, default disturbances). <strong>Blue</strong>: MPCC at full speed. <strong>Orange</strong>: the
         distilled network at speed 0.8, which has never seen these tracks. Gate frames are drawn with the crossing direction as an arrow; &times; marks an
@@ -390,7 +397,7 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     </figure>
 
     <h3 class="pj-sub" style="text-align: center">README stress tests</h3>
-    <div class="pj-table-wrap">
+    <div class="pj-table-wrap is-text">
       <table class="pj-table">
         <thead>
           <tr>
@@ -420,9 +427,8 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
           <tr class="is-best"><td>total</td><td>324/330</td><td>312/330</td><td>171/176</td><td>156/176</td></tr>
         </tbody>
         <caption>
-          Run on 2026-11-19 with the current code. Provided tracks: 3 tracks &times; 10 seeds per condition, 5 laps. Random tracks: 16 held-out tracks per
-          condition, 3 laps, seeds never used for training or model selection. MPCC at full speed, the network at its default speed command 0.8. A race
-          counts only if all laps are finished without any contact.
+          Races finished without any contact. Provided tracks: 3 tracks &times; 10 seeds, 5 laps; random: 16 held-out tracks, 3 laps.
+          MPCC at full speed, network at speed 0.8.
         </caption>
       </table>
     </div>
@@ -446,11 +452,8 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
           <tr class="is-best"><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>35k</td><td>26.56 &plusmn; 0.39</td><td>19.94 &plusmn; 0.13</td><td>29.59 &plusmn; 0.28</td><td>0.36 / 0.62 / 0.84</td><td>0.136</td></tr>
         </tbody>
         <caption>
-          Lap times: mean &plusmn; std of the 5-lap time over the 10 <em>base</em> runs. Step: the whole <code>compute_control</code> call (state estimation,
-          observers, replanning, features and solver or network) on one core, one 5-lap flight per track, about 7,000 steps per controller; the network's
-          forward pass alone takes about 10&nbsp;&mu;s. Gate offset: 3D distance from the drone to the gate centre at the first control step after a gate
-          is passed (the drone is then up to about 3&nbsp;cm behind the gate plane), maximum over all gates of all finished stress-test races on the
-          provided tracks; the opening's half-width is 0.2&nbsp;m. MPCC at full speed, the network at speed 0.8.
+          Lap time: mean &plusmn; std of the 5-lap time over 10 <em>base</em> runs. Step: the whole <code>compute_control</code> call on one core.
+          Gate offset: maximum distance to the gate centre when passing a gate (opening half-width 0.2&nbsp;m).
         </caption>
       </table>
     </div>
@@ -478,37 +481,6 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   </div>
 </section>
 
-<!-- ================================================================ LIMITATIONS -->
-<section class="pj-section">
-  <div class="pj-container pj-narrow pj-text">
-    <h2 class="pj-section-title">Limitations &amp; Next Steps</h2>
-    <ul>
-      <li>
-        <strong>Sim-to-real.</strong> Radio and estimator delay are not modelled. Forward-predicting the initial state over the known delay before solving
-        (or before querying the network) is the standard remedy, and delay and estimator noise should be added as randomizations before training.
-        The gate geometry is a second gap: the gate centres reported by motion capture are not exact, and the real gates (frame and stand) do not
-        have the same shape as the simulated ones, so the corridor and clearances computed from the model are biased, while the corridor leaves only
-        7&nbsp;cm inside an opening. The gate model and the margin have to be calibrated on the real gates.
-      </li>
-      <li>
-        <strong>Impulses right before a gate.</strong> A 0.4&nbsp;N push 0.1&nbsp;s before a 0.13&nbsp;m-margin opening at full speed cannot be absorbed by a
-        nominal MPC; a lower speed command removes most of these failures.
-      </li>
-      <li>
-        <strong>Hard layouts.</strong> The network was trained only on tracks whose ordinary spline reference is valid, so it never saw the slow,
-        curvature-limited Hybrid A* references of the environment's random layouts; adding them to the DAgger distribution is the next step. On
-        ordinary tracks planning takes about 1&nbsp;ms, but the Hybrid A* search runs in Python and takes 1&ndash;35&nbsp;s on a hard layout. It runs
-        once, before take-off, so it is not part of the step times above; hard layouts combined with in-flight replanning (shifted gates) have
-        not been tested yet.
-      </li>
-      <li>
-        <strong>Supervision.</strong> A supervisor that hands control back to MPCC when the drone leaves the corridor, the same rule we used to collect
-        data, would combine the network's low cost with MPCC's recovery.
-      </li>
-    </ul>
-  </div>
-</section>
-
 <!-- ================================================================ BIBTEX -->
 <section class="pj-section is-shaded">
   <div class="pj-container pj-narrow">
@@ -531,32 +503,32 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   <div class="pj-container pj-narrow pj-text">
     <h2 class="pj-section-title">References</h2>
     <ol class="pj-refs">
-      <li>
+      <li id="ref-1">
         A. Romero, S. Sun, P. Foehn, D. Scaramuzza.
         <a href="https://arxiv.org/abs/2108.13205">Model Predictive Contouring Control for Time-Optimal Quadrotor Flight</a>. <em>IEEE Transactions on
         Robotics</em>, 2022.
       </li>
-      <li>
+      <li id="ref-2">
         R. Verschueren et al. <a href="https://docs.acados.org/">acados: a modular open-source framework for fast embedded optimal control</a>.
         <em>Mathematical Programming Computation</em>, 2022.
       </li>
-      <li>
+      <li id="ref-3">
         S. Ross, G. Gordon, D. Bagnell. <a href="https://arxiv.org/abs/1011.0686">A Reduction of Imitation Learning and Structured Prediction to No-Regret
         Online Learning</a>. <em>AISTATS</em>, 2011.
       </li>
-      <li>
+      <li id="ref-4">
         M. Laskey, J. Lee, R. Fox, A. Dragan, K. Goldberg. <a href="https://arxiv.org/abs/1703.09327">DART: Noise Injection for Robust Imitation
         Learning</a>. <em>CoRL</em>, 2017.
       </li>
-      <li>
+      <li id="ref-5">
         J. Schulman, F. Wolski, P. Dhariwal, A. Radford, O. Klimov. <a href="https://arxiv.org/abs/1707.06347">Proximal Policy Optimization
         Algorithms</a>. arXiv:1707.06347, 2017.
       </li>
-      <li>
+      <li id="ref-6">
         S. Levine. <a href="https://rail.eecs.berkeley.edu/deeprlcourse/">CS 285: Deep Reinforcement Learning</a>. Lecture course, University of
         California, Berkeley. Lecture 2 (behaviour cloning, distribution shift, DAgger).
       </li>
-      <li>
+      <li id="ref-7">
         <a href="https://safeautonomy-illinois.github.io/ece484-site/fall-2026/projects/quadrotor/">ECE 484 Fall 2026 Quadrotor Project</a>, University of
         Illinois Urbana-Champaign. Official team page: <a href="{{ team_site }}">ZJUI Meta</a>.
       </li>
