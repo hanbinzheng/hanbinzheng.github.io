@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="526.0pt" height="20.0pt" viewBox="188.000 257.000 526.000 20.000" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <defs>
+<path id="mb42b8ccf27" d="M -3.5 3.5 
+L 3.5 -3.5 
+M -3.5 -3.5 
+L 3.5 3.5 
+" style="stroke: #4a4a4a; stroke-width: 1.6"/>
+    </defs>
+
+  <g id="legend_1">
+   <g id="line2d_110">
+    <path d="M 195.112969 267.387891 
+L 204.112969 267.387891 
+L 213.112969 267.387891 
+" style="fill: none; stroke: #2a78d6; stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="text_58">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #4a4a4a" x="220.312969" y="270.537891" transform="rotate(-0 220.312969 270.537891)">MPCC (acados, full speed)</text>
+   </g>
+   <g id="line2d_111">
+    <path d="M 355.490156 267.387891 
+L 364.490156 267.387891 
+L 373.490156 267.387891 
+" style="fill: none; stroke: #eb6834; stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="text_59">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #4a4a4a" x="380.690156" y="270.537891" transform="rotate(-0 380.690156 270.537891)">NN tracker (128×128, speed 0.8)</text>
+   </g>
+   <g id="line2d_112">
+    <path d="M 548.704687 267.387891 
+L 557.704687 267.387891 
+L 566.704687 267.387891 
+" style="fill: none; stroke: #363636; stroke-width: 2.6; stroke-linecap: square"/>
+   </g>
+   <g id="text_60">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #4a4a4a" x="573.904688" y="270.537891" transform="rotate(-0 573.904688 270.537891)">gate frame</text>
+   </g>
+   <g id="line2d_113">
+    <g>
+     <use xlink:href="#mb42b8ccf27" x="650.747813" y="267.387891" style="fill: #4a4a4a; stroke: #4a4a4a; stroke-width: 1.6"/>
+    </g>
+   </g>
+   <g id="text_61">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #4a4a4a" x="666.947813" y="270.537891" transform="rotate(-0 666.947813 270.537891)">obstacle</text>
+   </g>
+  </g>
+ <defs>
+  <clipPath id="p44a370098c">
+   <rect x="40.262109" y="49.909403" width="265.405964" height="161.325194"/>
+  </clipPath>
+  <clipPath id="pc23ad75446">
+   <rect x="332.568073" y="49.909403" width="265.405964" height="161.325194"/>
+  </clipPath>
+  <clipPath id="p8b28f28b9e">
+   <rect x="624.874036" y="49.909403" width="265.405964" height="161.325194"/>
+  </clipPath>
+ </defs>
+</svg>
