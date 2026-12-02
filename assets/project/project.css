@@ -504,8 +504,41 @@ a:hover {
   margin-bottom: 18px;
 }
 
-.pj-tracks img.legend {
-  width: var(--pj-text-width);
+.pj-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 26px;
+  margin: 0 auto 18px;
+  font-size: 14px;
+  color: var(--pj-text);
+}
+
+.pj-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.pj-legend .line {
+  display: inline-block;
+  width: 26px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.pj-legend .line.is-gate {
+  height: 4px;
+  background: var(--pj-title);
+}
+
+.pj-legend .cross {
+  font-style: normal;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--pj-text);
 }
 
 .pj-two {
@@ -708,7 +741,7 @@ html:not([data-theme="dark"]) .only-dark {
 .pj-refs li {
   margin-bottom: 6px;
   text-align: left;
-  scroll-margin-top: 24px;
+  scroll-margin-top: 80px;
 }
 
 /* In-text citations jump to the reference list; highlight the target. */
