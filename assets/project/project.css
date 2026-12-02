@@ -528,21 +528,6 @@ a:hover {
   color: var(--pj-title);
 }
 
-/* A poster thumbnail that opens the PDF. */
-.pj-poster img {
-  display: block;
-  width: min(520px, 100%);
-  height: auto;
-  margin: 0 auto 8px;
-  border-radius: 6px;
-  box-shadow: var(--pj-shadow);
-  transition: transform 0.2s ease;
-}
-
-.pj-poster:hover img {
-  transform: translateY(-2px);
-}
-
 /* ---------- figures ---------- */
 
 .pj-figure {
