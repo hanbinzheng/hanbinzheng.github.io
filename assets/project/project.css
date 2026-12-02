@@ -139,6 +139,12 @@ a:hover {
   color: var(--pj-title);
 }
 
+/* A title sized to fit on one line of the container. */
+.pj-title.is-oneline {
+  max-width: none;
+  font-size: 2rem;
+}
+
 .pj-title .pj-title-name {
   font-weight: 700;
 }
@@ -498,49 +504,6 @@ a:hover {
   color: var(--pj-text);
 }
 
-/* Stacked per-track plots: legend as wide as the text, each plot 3/4 of it. */
-.pj-tracks img {
-  width: calc(0.75 * var(--pj-text-width));
-  margin-bottom: 18px;
-}
-
-.pj-legend {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 26px;
-  margin: 0 auto 18px;
-  font-size: 14px;
-  color: var(--pj-text);
-}
-
-.pj-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-
-.pj-legend .line {
-  display: inline-block;
-  width: 26px;
-  height: 3px;
-  border-radius: 2px;
-}
-
-.pj-legend .line.is-gate {
-  height: 4px;
-  background: var(--pj-title);
-}
-
-.pj-legend .cross {
-  font-style: normal;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--pj-text);
-}
-
 .pj-two {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -816,7 +779,7 @@ html:not([data-theme="dark"]) .only-dark {
 .pj-card-title {
   margin: 4px 0 8px;
   font-family: "Google Sans", sans-serif;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 500;
   line-height: 1.3;
   color: var(--pj-title);
