@@ -14,4 +14,4 @@ latest_posts:
   limit: # blank = all posts
 ---
 
-Hi! I'm Hanbin Zheng, an undergraduate in the [Zhejiang University – University of Illinois Urbana-Champaign Institute](https://zjui.intl.zju.edu.cn/en) (ZJUI). I study **Computer Engineering** (UIUC) and **Electronic and Computer Engineering** (ZJU), and I expect to graduate in 2028.
+Hi! I'm Hanbin Zheng, an undergraduate in the [Zhejiang University – University of Illinois Urbana-Champaign Institute](https://zjui.intl.zju.edu.cn/en) (ZJUI). I study **Electronic and Computer Engineering** (ZJU) and **Computer Engineering** (UIUC), and I expect to graduate in 2028.

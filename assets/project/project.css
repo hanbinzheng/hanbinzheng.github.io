@@ -466,6 +466,83 @@ a:hover {
   text-align: center;
 }
 
+/* ---------- interactive image demo (step switcher) ---------- */
+
+.pj-demo {
+  padding: 18px 20px 14px;
+  border: 1px solid var(--pj-border);
+  border-radius: var(--pj-radius);
+  background: var(--pj-card);
+  box-shadow: var(--pj-shadow);
+  text-align: center;
+}
+
+.pj-demo-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pj-demo-tabs button {
+  padding: 6px 16px;
+  border: 1px solid var(--pj-border);
+  border-radius: 999px;
+  background: var(--pj-bg);
+  color: var(--pj-text);
+  font-family: "Google Sans", sans-serif;
+  font-size: 14.5px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pj-demo-tabs button:hover {
+  border-color: var(--pj-muted);
+}
+
+.pj-demo-tabs button.is-active {
+  border-color: var(--pj-btn-bg);
+  background: var(--pj-btn-bg);
+  color: var(--pj-btn-fg);
+}
+
+.pj-demo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  background: #000;
+  image-rendering: pixelated;
+}
+
+.pj-demo-psnr {
+  margin-top: 10px;
+  font-size: 14.5px;
+  color: var(--pj-muted);
+}
+
+.pj-demo-psnr b {
+  color: var(--pj-title);
+}
+
+/* A poster thumbnail that opens the PDF. */
+.pj-poster img {
+  display: block;
+  width: min(520px, 100%);
+  height: auto;
+  margin: 0 auto 8px;
+  border-radius: 6px;
+  box-shadow: var(--pj-shadow);
+  transition: transform 0.2s ease;
+}
+
+.pj-poster:hover img {
+  transform: translateY(-2px);
+}
+
 /* ---------- figures ---------- */
 
 .pj-figure {

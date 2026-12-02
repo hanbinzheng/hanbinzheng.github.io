@@ -1,0 +1,234 @@
+---
+layout: project-base
+title: "MeanFlow Denoising: Clean Images in a Single Step"
+date: 2025-08-07
+description: We adapt MeanFlow, a one-step generative model, to image denoising by starting its flow from noisy images instead of Gaussian noise. On MNIST, a single network evaluation raises the PSNR from 6 dB to 22.6 dB.
+math: true
+og_image: /assets/project/meanflow_denoising/card.png
+card_title: "MeanFlow Denoising: Clean Images in a Single Step"
+card_meta: ZJUI Summer Research 2025 &middot; Advisor Prof. Xiangming Meng
+card_image: /assets/project/meanflow_denoising/card.png
+card_tags: [MeanFlow, flow matching, DiT, image denoising, PyTorch]
+---
+{% assign A = '/assets/project/meanflow_denoising/' | relative_url %}
+{% assign repo = 'https://github.com/hanbinzheng/mf-img-denoising' %}
+{% assign blog = '/blog/2025/flow-matching-to-mean-flow/' | relative_url %}
+
+<!-- ================================================================ HERO -->
+<section class="pj-hero">
+  <div class="pj-container">
+    <div class="pj-venue">ZJUI Summer Research &middot; Zhejiang University &middot; 2025</div>
+    <h1 class="pj-title is-oneline"><span class="pj-title-name">MeanFlow Denoising</span>: Clean Images in a Single Step</h1>
+
+    <div class="pj-authors">
+      <span class="author"><a href="{{ '/' | relative_url }}">Hanbin Zheng</a></span>
+      <span class="author">Jiaming Xu</span>
+      <span class="author">Hao Ding</span>
+    </div>
+    <div class="pj-affils">
+      <span>Advisor: <a href="https://zjui.intl.zju.edu.cn/en/team/teacherinfo/2082">Prof. Xiangming Meng</a>, ZJUI</span>
+    </div>
+
+    <div class="pj-buttons">
+      <a class="pj-btn" href="{{ repo }}"><i class="fa-brands fa-github"></i><span>Code on GitHub</span></a>
+      <a class="pj-btn" href="{{ A }}report.pdf"><i class="fa-solid fa-file-pdf"></i><span>Report</span></a>
+      <a class="pj-btn" href="{{ A }}poster.pdf"><i class="fa-solid fa-image"></i><span>Poster</span></a>
+      <a class="pj-btn" href="{{ blog }}"><i class="fa-solid fa-book-open"></i><span>Theory (Blog)</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ DEMO -->
+<section class="pj-teaser">
+  <div class="pj-container pj-narrow">
+    <div class="pj-demo">
+      <div class="pj-demo-tabs" role="tablist" aria-label="Denoising step">
+        <button type="button" role="tab" data-img="demo_noised.png" data-psnr="6.0">Noisy input</button>
+        <button type="button" role="tab" data-img="demo_one_step.png" data-psnr="22.6" class="is-active">1 NFE</button>
+        <button type="button" role="tab" data-img="demo_two_step.png" data-psnr="24.1">2 NFE</button>
+        <button type="button" role="tab" data-img="demo_three_step.png" data-psnr="24.1">3 NFE</button>
+        <button type="button" role="tab" data-img="demo_four_step.png" data-psnr="24.1">4 NFE</button>
+        <button type="button" role="tab" data-img="demo_five_step.png" data-psnr="24.1">5 NFE</button>
+        <button type="button" role="tab" data-img="demo_clean.png" data-psnr="">Clean image</button>
+      </div>
+      <img id="pj-demo-img" src="{{ A }}demo_one_step.png" alt="Ten MNIST digits after one-step MeanFlow denoising" width="1200" height="438">
+      <div class="pj-demo-psnr" id="pj-demo-psnr">test-set PSNR <b>22.6&nbsp;dB</b></div>
+    </div>
+    <p class="pj-caption" style="text-align: center">
+      Click through the steps. One network evaluation (1&nbsp;NFE) already removes most of the noise; a second one sharpens the
+      strokes, and more steps change almost nothing.
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================ KEY NUMBERS -->
+<section class="pj-section">
+  <div class="pj-container">
+    <div class="pj-stats">
+      <div class="pj-stat"><span class="num">1&nbsp;step</span><span class="label">Denoising is a single forward pass of the network</span></div>
+      <div class="pj-stat"><span class="num">6&nbsp;&rarr;&nbsp;22.6&nbsp;dB</span><span class="label">Test PSNR, noisy input vs. one-step output</span></div>
+      <div class="pj-stat"><span class="num">24.1&nbsp;dB</span><span class="label">With two steps; more steps add nothing</span></div>
+      <div class="pj-stat"><span class="num">300k</span><span class="label">Training steps of a small DiT (6 blocks) on MNIST</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ IDEA -->
+<section class="pj-section">
+  <div class="pj-container pj-narrow pj-text">
+    <h2 class="pj-section-title">The Idea</h2>
+    <p>
+      <strong>Flow matching</strong> learns an instantaneous velocity field \(v(z_t, t)\) that carries one distribution into another;
+      sampling integrates it with many small steps. <strong>MeanFlow</strong> [1] learns the <em>average</em> velocity over an interval
+      instead,
+    </p>
+    \[
+      u(z_t, r, t) \triangleq \frac{1}{t-r}\int_r^t v(z_\tau, \tau)\,d\tau ,
+    \]
+    <p>
+      so one evaluation jumps across the whole interval. Training never integrates anything: differentiating the definition gives the
+      <em>MeanFlow identity</em>, whose right-hand side is the regression target (the total derivative is one Jacobian-vector product,
+      <code>torch.func.jvp</code>):
+    </p>
+    \[
+      u(z_t, r, t) = v(z_t, t) - (t-r)\Big(\frac{\partial u}{\partial z_t}\, v(z_t, t) + \frac{\partial u}{\partial t}\Big).
+    \]
+    <p>
+      <strong>Our change:</strong> MeanFlow usually starts from Gaussian noise and generates images. We start the flow from
+      <strong>noisy images</strong> \(z_1\) and end it at clean ones, so the same one-step jump becomes a denoiser:
+    </p>
+    \[
+      \hat{x} = z_1 - u_\theta(z_1, 0, 1).
+    \]
+    <div class="pj-note">
+      <p>
+        The theory, from flow matching to MeanFlow, is written up step by step in my blog post
+        <a href="{{ blog }}">From Flow Matching to MeanFlow</a>; the full derivations are in the <a href="{{ A }}report.pdf">report</a>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ SETUP -->
+<section class="pj-section is-shaded">
+  <div class="pj-container pj-narrow pj-text">
+    <h2 class="pj-section-title">Setup</h2>
+    <ul>
+      <li><strong>Data</strong>: MNIST, noisy input = clean image + \(\sigma\epsilon\) with \(\sigma \sim \mathcal{U}(0.3, 0.8)\).</li>
+      <li><strong>Model</strong>: a Diffusion Transformer (DiT): 32&times;32 input, 2&times;2 patches, width 144, 6 blocks, 3 heads; \(r\), \(t\) and the class label enter through adaLN.</li>
+      <li><strong>Training</strong>: MeanFlow loss with classifier-free guidance and the adaptive L2 loss of [1], \((r, t)\) from a logit-normal distribution, AdamW (lr \(10^{-4}\), batch 128), cosine annealing with warm restarts, 300k steps in FP16.</li>
+      <li><strong>Metric</strong>: PSNR on the test set.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ RESULTS -->
+<section class="pj-section">
+  <div class="pj-container">
+    <h2 class="pj-section-title">Results</h2>
+    <div class="pj-two">
+      <figure class="pj-figure is-paper">
+        <img src="{{ A }}psnr.png" alt="Test PSNR of one-step denoising over 300k training steps, rising from about 10 dB to about 21.7 dB" loading="lazy">
+        <figcaption>One-step test PSNR over training.</figcaption>
+      </figure>
+      <div>
+        <div class="pj-table-wrap" style="margin-top: 0">
+          <table class="pj-table">
+            <thead>
+              <tr><th>Output</th><th>PSNR [dB]</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Noisy input</td><td>6.04</td></tr>
+              <tr class="is-best"><td>1 NFE</td><td>22.65</td></tr>
+              <tr><td>2 NFE</td><td>24.07</td></tr>
+              <tr><td>3 NFE</td><td>24.08</td></tr>
+              <tr><td>4 NFE</td><td>24.07</td></tr>
+              <tr><td>5 NFE</td><td>24.06</td></tr>
+            </tbody>
+            <caption>Test PSNR after 300k training steps.</caption>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <figure class="pj-figure is-paper" style="max-width: 620px; margin-left: auto; margin-right: auto">
+      <img src="{{ A }}results_nfe.png" alt="Grid of MNIST digits: ground truth, noisy inputs, and denoised outputs after 1 to 5 network evaluations" loading="lazy">
+      <figcaption>From top to bottom: ground truth, noisy input, and the outputs after 1 to 5 NFE.</figcaption>
+    </figure>
+
+    <div class="pj-text" style="max-width: var(--pj-text-width); margin: 0 auto">
+      <h3 class="pj-sub">What we learned</h3>
+      <ul>
+        <li>
+          <strong>The noise has to be smooth.</strong> With Gaussian noise the noisy-image distribution stays smooth, as the continuity
+          equation behind flow matching needs. Clipping the noisy pixels to [0, 1] piles probability mass up at the bounds, and training failed.
+        </li>
+        <li>
+          <strong>Cheap to sample, costly to train.</strong> Sampling takes one or two steps, but the JVP in every training step is expensive,
+          and the fixed guidance scale limits flexibility.
+        </li>
+        <li>
+          <strong>Next steps.</strong> Harder datasets (CIFAR-10), non-Gaussian noise, and a comparison with other denoisers.
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ POSTER -->
+<section class="pj-section is-shaded">
+  <div class="pj-container" style="text-align: center">
+    <h2 class="pj-section-title">Poster</h2>
+    <a class="pj-poster" href="{{ A }}poster.pdf">
+      <img src="{{ A }}poster_thumb.jpg" alt="Summer research poster: One-Step Denoising with MeanFlow Model" loading="lazy">
+    </a>
+    <div class="pj-buttons">
+      <a class="pj-btn" href="{{ A }}poster.pdf"><i class="fa-solid fa-image"></i><span>Poster (PDF)</span></a>
+      <a class="pj-btn" href="{{ A }}report.pdf"><i class="fa-solid fa-file-pdf"></i><span>Report (PDF)</span></a>
+      <a class="pj-btn" href="{{ repo }}"><i class="fa-brands fa-github"></i><span>Code on GitHub</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ REFERENCES -->
+<section class="pj-section">
+  <div class="pj-container pj-narrow pj-text">
+    <h2 class="pj-section-title">References</h2>
+    <ol class="pj-refs">
+      <li id="ref-1">
+        Z. Geng, M. Deng, X. Bai, J. Z. Kolter, K. He. <a href="https://arxiv.org/abs/2505.13447">Mean Flows for One-step Generative
+        Modeling</a>. arXiv:2505.13447, 2025.
+      </li>
+      <li id="ref-2">
+        Y. Lipman, R. T. Q. Chen, H. Ben-Hamu, M. Nickel, M. Le. <a href="https://arxiv.org/abs/2210.02747">Flow Matching for Generative
+        Modeling</a>. <em>ICLR</em>, 2023.
+      </li>
+      <li id="ref-3">
+        W. Peebles, S. Xie. <a href="https://arxiv.org/abs/2212.09748">Scalable Diffusion Models with Transformers</a>. <em>ICCV</em>, 2023.
+      </li>
+      <li id="ref-4">
+        Our code starts from the PyTorch MeanFlow implementation <a href="https://github.com/haidog-yaqub/MeanFlow">haidog-yaqub/MeanFlow</a>.
+      </li>
+    </ol>
+  </div>
+</section>
+
+<script>
+  // Step switcher for the denoising demo.
+  (function () {
+    var base = "{{ A }}";
+    var img = document.getElementById("pj-demo-img");
+    var label = document.getElementById("pj-demo-psnr");
+    var tabs = document.querySelectorAll(".pj-demo-tabs button");
+    // Preload every row so switching is instant.
+    tabs.forEach(function (b) { new Image().src = base + b.dataset.img; });
+    tabs.forEach(function (b) {
+      b.addEventListener("click", function () {
+        tabs.forEach(function (o) { o.classList.toggle("is-active", o === b); o.setAttribute("aria-selected", o === b); });
+        img.src = base + b.dataset.img;
+        img.alt = "Ten MNIST digits: " + b.textContent;
+        label.innerHTML = b.dataset.psnr ? "test-set PSNR <b>" + b.dataset.psnr + "&nbsp;dB</b>" : "ground truth";
+      });
+    });
+  })();
+</script>
