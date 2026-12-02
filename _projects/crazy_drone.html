@@ -381,8 +381,12 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     <h2 class="pj-section-title">Results</h2>
 
     <figure class="pj-figure pj-tracks">
-      <img class="legend only-light" src="{{ A }}topview-legend-light.svg" alt="Legend: blue line MPCC, orange line NN tracker, black bar gate frame, cross obstacle" loading="lazy">
-      <img class="legend only-dark" src="{{ A }}topview-legend-dark.svg" alt="Legend: blue line MPCC, orange line NN tracker, black bar gate frame, cross obstacle" loading="lazy">
+      <div class="pj-legend">
+        <span><i class="line" style="background: var(--pj-accent)"></i>MPCC (acados, full speed)</span>
+        <span><i class="line" style="background: var(--pj-accent-2)"></i>NN tracker (128&times;128, speed 0.8)</span>
+        <span><i class="line is-gate"></i>gate frame</span>
+        <span><i class="cross">&times;</i>obstacle</span>
+      </div>
       <img class="only-light" src="{{ A }}topview-circle-light.svg" alt="Top view of five-lap flights on the circle track; the MPCC and network trajectories nearly coincide" loading="lazy">
       <img class="only-dark" src="{{ A }}topview-circle-dark.svg" alt="Top view of five-lap flights on the circle track; the MPCC and network trajectories nearly coincide" loading="lazy">
       <img class="only-light" src="{{ A }}topview-uturn-light.svg" alt="Top view of five-lap flights on the U-turn track; the MPCC and network trajectories nearly coincide" loading="lazy">
