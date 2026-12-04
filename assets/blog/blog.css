@@ -258,6 +258,51 @@ html[data-theme="dark"] .toc {
   box-shadow: 0 1px 0 var(--primary);
 }
 
+/* series box (posts that belong to a series, _includes/series-nav.liquid) */
+
+.series-box {
+  margin: 0 2px 20px 2px;
+  padding: 12px 20px 10px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--primary);
+  border-radius: var(--radius);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--content);
+}
+
+.series-box .series-head {
+  margin: 0 0 6px;
+  color: var(--secondary);
+}
+
+.series-box .series-head strong {
+  color: var(--primary);
+}
+
+.series-box ol {
+  margin: 0;
+  padding-inline-start: 24px;
+}
+
+.series-box li {
+  margin-top: 2px;
+}
+
+.series-box li a {
+  box-shadow: 0 1px 0 var(--primary);
+}
+
+.series-box li.current {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.series-box .here {
+  font-weight: 400;
+  color: var(--secondary);
+}
+
 /* ---------- post content ---------- */
 
 .post-content {
@@ -405,6 +450,45 @@ html[data-theme="dark"] .toc {
   color: var(--secondary);
   font-size: 15px;
   text-align: center;
+}
+
+/* boxed text: algorithms, theorems */
+
+.post-content .algorithm,
+.post-content .theorem {
+  margin: 0 0 var(--content-gap);
+  padding: 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+}
+
+html[data-theme="dark"] .post-content .algorithm,
+html[data-theme="dark"] .post-content .theorem {
+  background: var(--entry);
+}
+
+.post-content .algorithm > p:last-child,
+.post-content .theorem > p:last-child,
+.post-content .algorithm > ol:last-child,
+.post-content .algorithm > ul:last-child {
+  margin-bottom: 0;
+}
+
+.post-content .algorithm .algo-title,
+.post-content .theorem .thm-title {
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.post-content .algorithm ol,
+.post-content .algorithm ul {
+  margin-bottom: 6px;
+}
+
+.post-content .algorithm li {
+  margin-top: 2px;
 }
 
 /* inline SVG diagrams: drawn with currentColor, coloured by these classes */

@@ -6,6 +6,7 @@ layout: blog-base
     title, date, description, tags   (standard)
     toc: false                        hide the "Table of Contents" box
     math: false                       don't load MathJax
+    series, series_title              list the post's series above the TOC (see _data/series.yml)
 {% endcomment %}
 {% assign full_name = site.first_name | append: ' ' | append: site.last_name %}
 {% assign words = content | strip_html | number_of_words %}
@@ -19,6 +20,10 @@ layout: blog-base
       {{ page.author | default: full_name }}
     </div>
   </header>
+
+  {% if page.series %}
+    {% include series-nav.liquid %}
+  {% endif %}
 
   {% if page.toc != false %}
     <div class="toc" id="toc" hidden>

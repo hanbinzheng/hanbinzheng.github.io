@@ -1,0 +1,7 @@
+# Blog post series. A post joins one with `series: <key>` in its front matter
+# (plus an optional `series_title`, the short name shown in the series box).
+rl-foundations:
+  title: RL Foundations
+  description: >-
+    my notes on the mathematical foundations of reinforcement learning, following Shiyu Zhao's book
+    <em>Mathematical Foundations of Reinforcement Learning</em>

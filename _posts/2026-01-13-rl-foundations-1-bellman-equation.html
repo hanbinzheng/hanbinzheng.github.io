@@ -1,0 +1,772 @@
+---
+layout: blog-post
+title: "RL Foundations (1): Basic Concepts and the Bellman Equation"
+date: 2026-01-13 00:00:00 +0800
+description: The grid world, Markov decision processes and state values, then the Bellman equation, from its derivation to why I − γP is invertible and how to solve it, and finally action values.
+tags: [reinforcement-learning, bellman-equation, markov-decision-process]
+series: rl-foundations
+series_title: Basic concepts and the Bellman equation
+---
+
+<blockquote>
+  <p>
+    This series collects my notes on the mathematical side of reinforcement learning. The skeleton of every post is my own derivation; the
+    explanations, examples and figures follow Shiyu Zhao's book <em>Mathematical Foundations of Reinforcement Learning</em> [1], and I recomputed
+    every number in the figures. This post covers Chapters 1 and 2 of the book.
+  </p>
+</blockquote>
+
+<p>
+  Reinforcement learning is about an agent that learns how to act by interacting with an environment. Before any algorithm, we need a language
+  for that interaction: states, actions, rewards and policies, put together as a <strong>Markov decision process</strong>. Then we need a way to
+  say how good a policy is. That is the <strong>state value</strong>, and the tool that computes it is the <strong>Bellman equation</strong>,
+  the equation that every later post in this series builds on.
+</p>
+
+<h2 id="basic-concepts">1. Basic concepts</h2>
+
+<h3 id="a-grid-world">1.1 A grid world</h3>
+
+<p>
+  The running example of the whole series is a robot, called the <strong>agent</strong>, moving in a grid. At each time step it occupies one
+  cell. White cells are free, orange cells are <em>forbidden</em> (the agent may enter them but is punished), and the blue cell is the
+  <em>target</em> it should reach. A good policy reaches the target from any starting cell without entering forbidden cells, bumping into the
+  boundary or taking needless detours.
+</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 450 248" width="480" role="img" aria-label="A three by three grid world with nine states and five actions" xmlns="http://www.w3.org/2000/svg">
+<rect class="c2" x="152" y="88" width="64" height="64" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="24" y="152" width="64" height="64" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="152" y="152" width="64" height="64" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="24" y1="24" x2="216" y2="24" stroke="currentColor" stroke-width="1"/><line x1="24" y1="88" x2="216" y2="88" stroke="currentColor" stroke-width="1"/><line x1="24" y1="152" x2="216" y2="152" stroke="currentColor" stroke-width="1"/><line x1="24" y1="216" x2="216" y2="216" stroke="currentColor" stroke-width="1"/><line x1="24" y1="24" x2="24" y2="216" stroke="currentColor" stroke-width="1"/><line x1="88" y1="24" x2="88" y2="216" stroke="currentColor" stroke-width="1"/><line x1="152" y1="24" x2="152" y2="216" stroke="currentColor" stroke-width="1"/><line x1="216" y1="24" x2="216" y2="216" stroke="currentColor" stroke-width="1"/></g><text x="56" y="61" text-anchor="middle" font-size="14" fill="currentColor">s<tspan dy="4" font-size="10">1</tspan></text><text x="120" y="61" text-anchor="middle" font-size="14" fill="currentColor">s<tspan dy="4" font-size="10">2</tspan></text><text x="184" y="61" text-anchor="middle" font-size="14" fill="currentColor">s<tspan dy="4" font-size="10">3</tspan></text><text x="56" y="125" text-anchor="middle" font-size="14" fill="currentColor">s<tspan dy="4" font-size="10">4</tspan></text><text x="120" y="125" text-anchor="middle" font-size="14" fill="currentColor">s<tspan dy="4" font-size="10">5</tspan></text><text x="184" y="125" text-anchor="middle" font-size="14" fill="currentColor">s<tspan dy="4" font-size="10">6</tspan></text><text x="56" y="189" text-anchor="middle" font-size="14" fill="currentColor">s<tspan dy="4" font-size="10">7</tspan></text><text x="120" y="189" text-anchor="middle" font-size="14" fill="currentColor">s<tspan dy="4" font-size="10">8</tspan></text><text x="184" y="189" text-anchor="middle" font-size="14" fill="currentColor">s<tspan dy="4" font-size="10">9</tspan></text><text x="120" y="238" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(a) states</text><g class="c3"><g><line x1="360" y1="120" x2="360" y2="64.4" stroke="currentColor" stroke-width="1.8"/><polygon points="360,58 363.4,66 356.6,66" fill="currentColor"/></g><g><line x1="360" y1="120" x2="415.6" y2="120" stroke="currentColor" stroke-width="1.8"/><polygon points="422,120 414,123.4 414,116.6" fill="currentColor"/></g><g><line x1="360" y1="120" x2="360" y2="175.6" stroke="currentColor" stroke-width="1.8"/><polygon points="360,182 356.6,174 363.4,174" fill="currentColor"/></g><g><line x1="360" y1="120" x2="304.4" y2="120" stroke="currentColor" stroke-width="1.8"/><polygon points="298,120 306,116.6 306,123.4" fill="currentColor"/></g><circle cx="360" cy="120" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/></g><text x="360" y="50" text-anchor="middle" font-size="15" fill="currentColor">a<tspan dy="4" font-size="10">1</tspan></text><text x="438" y="125" text-anchor="middle" font-size="15" fill="currentColor">a<tspan dy="4" font-size="10">2</tspan></text><text x="360" y="200" text-anchor="middle" font-size="15" fill="currentColor">a<tspan dy="4" font-size="10">3</tspan></text><text x="282" y="125" text-anchor="middle" font-size="15" fill="currentColor">a<tspan dy="4" font-size="10">4</tspan></text><text x="377" y="110" text-anchor="middle" font-size="15" fill="currentColor">a<tspan dy="4" font-size="10">5</tspan></text><text x="360" y="238" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(b) actions</text></svg>
+  <figcaption>
+    Figure 1. (a) A \(3\times 3\) grid world with states \(s_1, \dots, s_9\); \(s_6, s_7\) are forbidden and \(s_9\) is the target. (b) The five
+    actions: up, right, down, left and stay.
+  </figcaption>
+</figure>
+
+<p>
+  The <strong>state</strong> describes the agent's status with respect to the environment; here it is simply the cell, so there are nine
+  states and the <strong>state space</strong> is \(\mathcal{S} = \{s_1, \dots, s_9\}\). In every state the agent can take one of five
+  <strong>actions</strong>, \(a_1, \dots, a_5\) = up, right, down, left, stay, which form the <strong>action space</strong> \(\mathcal{A}(s)\).
+  In general the action space may depend on the state; in this series every state has all five actions.
+</p>
+
+<h3 id="state-transition-policy-and-reward">1.2 State transition, policy and reward</h3>
+
+<p>
+  <strong>State transition.</strong> Taking an action moves the agent, for example \(s_1 \xrightarrow{a_2} s_2\). Trying to leave the grid
+  bounces the agent back (\(s_1 \xrightarrow{a_1} s_1\)), and a forbidden cell can be entered (\(s_5 \xrightarrow{a_2} s_6\)). In general the
+  outcome is random, so a transition is described by a conditional distribution: \(p(s'\,|\,s, a)\) is the probability of landing in \(s'\)
+  after taking \(a\) in \(s\). In our grid it is deterministic, e.g. \(p(s_2\,|\,s_1, a_2) = 1\) and \(p(s'\,|\,s_1, a_2) = 0\) for every other
+  \(s'\); with a random gust of wind it would not be.
+</p>
+
+<p>
+  <strong>Policy.</strong> A policy tells the agent what to do in every state. It is again a conditional distribution, \(\pi(a\,|\,s)\), with
+  \(\sum_{a} \pi(a\,|\,s) = 1\) for every \(s\). A <em>deterministic</em> policy puts all the probability on one action, such as
+  \(\pi(a_2\,|\,s_1) = 1\); a <em>stochastic</em> one spreads it, such as \(\pi(a_2\,|\,s_1) = \pi(a_3\,|\,s_1) = 0.5\). We draw policies as
+  arrows (a circle means "stay").
+</p>
+
+<p>
+  <strong>Reward.</strong> After taking an action the agent receives a scalar <strong>reward</strong> \(r\). Positive rewards encourage an
+  action and negative ones discourage it. Throughout the series the grid world uses
+</p>
+
+\[
+r_{\text{boundary}} = -1, \qquad r_{\text{forbidden}} = -1, \qquad r_{\text{target}} = +1, \qquad r_{\text{other}} = 0,
+\]
+
+<p>
+  where "target" also includes staying at the target. In general the reward is random too and is described by \(p(r\,|\,s, a)\). The reward is
+  attached to the pair \((s, a)\). If it really depends on the next state, as it does here, we can still write it that way, since
+  \(p(r\,|\,s,a) = \sum_{s'} p(r\,|\,s,a,s')\,p(s'\,|\,s,a)\).
+</p>
+
+<p>
+  A reward is an <em>immediate</em> signal. Picking the action with the largest immediate reward is not enough to act well: a step that costs a
+  little now may lead to much more later. What matters is the reward collected in the long run, which brings us to returns.
+</p>
+
+<h3 id="trajectories-returns-and-episodes">1.3 Trajectories, returns and episodes</h3>
+
+<p>
+  Following a policy from some state produces a <strong>trajectory</strong>, a chain of states, actions and rewards. Its
+  <strong>return</strong> is the sum of the rewards collected along it.
+</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 470 236" width="500" role="img" aria-label="Two trajectories in the three by three grid world" xmlns="http://www.w3.org/2000/svg">
+<rect class="c2" x="150" y="82" width="60" height="60" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="30" y="142" width="60" height="60" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="150" y="142" width="60" height="60" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="30" y1="22" x2="210" y2="22" stroke="currentColor" stroke-width="1"/><line x1="30" y1="82" x2="210" y2="82" stroke="currentColor" stroke-width="1"/><line x1="30" y1="142" x2="210" y2="142" stroke="currentColor" stroke-width="1"/><line x1="30" y1="202" x2="210" y2="202" stroke="currentColor" stroke-width="1"/><line x1="30" y1="22" x2="30" y2="202" stroke="currentColor" stroke-width="1"/><line x1="90" y1="22" x2="90" y2="202" stroke="currentColor" stroke-width="1"/><line x1="150" y1="22" x2="150" y2="202" stroke="currentColor" stroke-width="1"/><line x1="210" y1="22" x2="210" y2="202" stroke="currentColor" stroke-width="1"/></g><text x="120" y="224" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(a) policy 1: return = 1</text><g class="muted"><text x="42" y="38" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">1</tspan></text></g><g class="muted"><text x="102" y="38" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">2</tspan></text></g><g class="muted"><text x="162" y="38" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">3</tspan></text></g><g class="muted"><text x="42" y="98" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">4</tspan></text></g><g class="muted"><text x="102" y="98" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">5</tspan></text></g><g class="muted"><text x="162" y="98" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">6</tspan></text></g><g class="muted"><text x="42" y="158" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">7</tspan></text></g><g class="muted"><text x="102" y="158" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">8</tspan></text></g><g class="muted"><text x="162" y="158" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">9</tspan></text></g><g class="c2"><g><line x1="69" y1="52" x2="105.4" y2="52" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 3"/><polygon points="111,52 104,54.9 104,49.1" fill="currentColor"/></g><text x="90" y="69" text-anchor="middle" font-size="12" font-style="normal" fill="currentColor">0</text><g><line x1="120" y1="61" x2="120" y2="97.4" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 3"/><polygon points="120,103 117.1,96 122.9,96" fill="currentColor"/></g><text x="128" y="86" text-anchor="start" font-size="12" font-style="normal" fill="currentColor">0</text><g><line x1="120" y1="121" x2="120" y2="157.4" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 3"/><polygon points="120,163 117.1,156 122.9,156" fill="currentColor"/></g><text x="128" y="146" text-anchor="start" font-size="12" font-style="normal" fill="currentColor">0</text><g><line x1="129" y1="172" x2="165.4" y2="172" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 3"/><polygon points="171,172 164,174.9 164,169.1" fill="currentColor"/></g><text x="150" y="189" text-anchor="middle" font-size="12" font-style="normal" fill="currentColor">+1</text><circle cx="180" cy="172" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/></g><rect class="c2" x="390" y="82" width="60" height="60" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="270" y="142" width="60" height="60" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="390" y="142" width="60" height="60" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="270" y1="22" x2="450" y2="22" stroke="currentColor" stroke-width="1"/><line x1="270" y1="82" x2="450" y2="82" stroke="currentColor" stroke-width="1"/><line x1="270" y1="142" x2="450" y2="142" stroke="currentColor" stroke-width="1"/><line x1="270" y1="202" x2="450" y2="202" stroke="currentColor" stroke-width="1"/><line x1="270" y1="22" x2="270" y2="202" stroke="currentColor" stroke-width="1"/><line x1="330" y1="22" x2="330" y2="202" stroke="currentColor" stroke-width="1"/><line x1="390" y1="22" x2="390" y2="202" stroke="currentColor" stroke-width="1"/><line x1="450" y1="22" x2="450" y2="202" stroke="currentColor" stroke-width="1"/></g><text x="360" y="224" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(b) policy 2: return = 0</text><g class="muted"><text x="282" y="38" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">1</tspan></text></g><g class="muted"><text x="342" y="38" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">2</tspan></text></g><g class="muted"><text x="402" y="38" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">3</tspan></text></g><g class="muted"><text x="282" y="98" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">4</tspan></text></g><g class="muted"><text x="342" y="98" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">5</tspan></text></g><g class="muted"><text x="402" y="98" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">6</tspan></text></g><g class="muted"><text x="282" y="158" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">7</tspan></text></g><g class="muted"><text x="342" y="158" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">8</tspan></text></g><g class="muted"><text x="402" y="158" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">9</tspan></text></g><g class="c2"><g><line x1="300" y1="61" x2="300" y2="97.4" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 3"/><polygon points="300,103 297.1,96 302.9,96" fill="currentColor"/></g><text x="308" y="86" text-anchor="start" font-size="12" font-style="normal" fill="currentColor">0</text><g><line x1="300" y1="121" x2="300" y2="157.4" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 3"/><polygon points="300,163 297.1,156 302.9,156" fill="currentColor"/></g><text x="308" y="146" text-anchor="start" font-size="12" font-style="normal" fill="currentColor">−1</text><g><line x1="309" y1="172" x2="345.4" y2="172" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 3"/><polygon points="351,172 344,174.9 344,169.1" fill="currentColor"/></g><text x="330" y="189" text-anchor="middle" font-size="12" font-style="normal" fill="currentColor">0</text><g><line x1="369" y1="172" x2="405.4" y2="172" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 3"/><polygon points="411,172 404,174.9 404,169.1" fill="currentColor"/></g><text x="390" y="189" text-anchor="middle" font-size="12" font-style="normal" fill="currentColor">+1</text><circle cx="420" cy="172" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/></g></svg>
+  <figcaption>
+    Figure 2. Two policies started from \(s_1\). The first one walks around the forbidden cells; the second one walks through \(s_7\) and pays
+    for it.
+  </figcaption>
+</figure>
+
+\[
+\begin{aligned}
+\text{policy 1:}\quad &amp; s_1 \xrightarrow[r=0]{a_2} s_2 \xrightarrow[r=0]{a_3} s_5 \xrightarrow[r=0]{a_3} s_8 \xrightarrow[r=1]{a_2} s_9,
+&amp;&amp; \text{return} = 0 + 0 + 0 + 1 = 1, \\
+\text{policy 2:}\quad &amp; s_1 \xrightarrow[r=0]{a_3} s_4 \xrightarrow[r=-1]{a_3} s_7 \xrightarrow[r=0]{a_2} s_8 \xrightarrow[r=1]{a_2} s_9,
+&amp;&amp; \text{return} = 0 - 1 + 0 + 1 = 0 .
+\end{aligned}
+\]
+
+<p>
+  The larger return of policy 1 agrees with the intuition that it is the better policy. But nothing forces the process to stop at \(s_9\). If
+  the agent keeps staying at the target, it collects \(+1\) forever and the plain sum \(0 + 0 + 0 + 1 + 1 + \cdots\) diverges. The fix is the
+  <strong>discounted return</strong> with a <strong>discount rate</strong> \(\gamma \in (0, 1)\):
+</p>
+
+\[
+0 + \gamma\cdot 0 + \gamma^2\cdot 0 + \gamma^3\cdot 1 + \gamma^4\cdot 1 + \cdots = \gamma^3\,(1 + \gamma + \gamma^2 + \cdots) = \frac{\gamma^3}{1-\gamma}.
+\]
+
+<p>
+  The discount rate does two jobs. It keeps the return finite (with \(|r| \le r_{\max}\), every return is bounded by \(r_{\max}/(1-\gamma)\)),
+  and it sets how far ahead the agent looks: with \(\gamma\) close to \(0\) only the next few rewards matter (a short-sighted agent), with
+  \(\gamma\) close to \(1\) distant rewards count almost fully (a far-sighted agent). We will see both effects on actual optimal policies in the
+  next post.
+</p>
+
+<p>
+  A trajectory that stops at a terminal state is an <strong>episode</strong>, and tasks that end are <em>episodic</em>; tasks that never end are
+  <em>continuing</em>. The two can be treated the same way by never really stopping: either the terminal state is made <em>absorbing</em> (every
+  action keeps the agent there), or it is treated as a normal state that the agent may leave and re-enter. Like the book, we take the second
+  option: the target is an ordinary state with all five actions, and the agent will learn by itself that staying is best.
+</p>
+
+<h3 id="markov-decision-processes">1.4 Markov decision processes</h3>
+
+<p>All of the above is packed into a <strong>Markov decision process</strong> (MDP):</p>
+
+<ul>
+  <li><strong>Sets:</strong> the state space \(\mathcal{S}\), an action space \(\mathcal{A}(s)\) for each state, and a reward set \(\mathcal{R}(s,a)\) for each state–action pair.</li>
+  <li><strong>Model:</strong> the state transition probabilities \(p(s'\,|\,s,a)\) and the reward probabilities \(p(r\,|\,s,a)\), with \(\sum_{s'} p(s'\,|\,s,a) = 1\) and \(\sum_r p(r\,|\,s,a) = 1\).</li>
+  <li><strong>Policy:</strong> \(\pi(a\,|\,s)\), with \(\sum_a \pi(a\,|\,s) = 1\).</li>
+  <li><strong>Markov property:</strong> the next state and reward depend only on the current state and action, not on the earlier history:
+    \[
+    p(s_{t+1}\,|\,s_t, a_t, s_{t-1}, a_{t-1}, \dots, s_0, a_0) = p(s_{t+1}\,|\,s_t, a_t), \qquad
+    p(r_{t+1}\,|\,s_t, a_t, \dots, s_0, a_0) = p(r_{t+1}\,|\,s_t, a_t).
+    \]
+  </li>
+</ul>
+
+<p>
+  The pair \(p(s'\,|\,s,a), p(r\,|\,s,a)\) is called the <strong>model</strong> (or the dynamics) of the environment. We assume it does not change
+  over time, and that the MDP is <em>finite</em>: finitely many states and actions. Once the policy is fixed, the agent no longer makes decisions
+  and the MDP becomes a Markov chain (a Markov process) on the states.
+</p>
+
+<h2 id="state-values">2. State values</h2>
+
+<h3 id="why-returns-matter">2.1 Why returns matter</h3>
+
+<p>
+  Consider a smaller grid with four states, where \(s_2\) is forbidden and \(s_4\) is the target. The three policies in Figure 3 agree
+  everywhere except at \(s_1\).
+</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 580 186" width="600" role="img" aria-label="Three policies that differ only at s1" xmlns="http://www.w3.org/2000/svg">
+<rect class="c2" x="90" y="14" width="70" height="70" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="90" y="84" width="70" height="70" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="20" y1="14" x2="160" y2="14" stroke="currentColor" stroke-width="1"/><line x1="20" y1="84" x2="160" y2="84" stroke="currentColor" stroke-width="1"/><line x1="20" y1="154" x2="160" y2="154" stroke="currentColor" stroke-width="1"/><line x1="20" y1="14" x2="20" y2="154" stroke="currentColor" stroke-width="1"/><line x1="90" y1="14" x2="90" y2="154" stroke="currentColor" stroke-width="1"/><line x1="160" y1="14" x2="160" y2="154" stroke="currentColor" stroke-width="1"/></g><g class="c3"><g><line x1="125" y1="45.9" x2="125" y2="64.8" stroke="currentColor" stroke-width="1.8"/><polygon points="125,70 122.3,63.5 127.7,63.5" fill="currentColor"/></g><g><line x1="51.9" y1="119" x2="70.8" y2="119" stroke="currentColor" stroke-width="1.8"/><polygon points="76,119 69.5,121.7 69.5,116.3" fill="currentColor"/></g><circle cx="125" cy="119" r="8.4" fill="none" stroke="currentColor" stroke-width="1.6"/><g><line x1="55" y1="45.9" x2="55" y2="64.8" stroke="currentColor" stroke-width="1.8"/><polygon points="55,70 52.3,63.5 57.7,63.5" fill="currentColor"/></g></g><text x="90" y="176" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(a) policy 1</text><g class="muted"><text x="33" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">1</tspan></text></g><g class="muted"><text x="103" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">2</tspan></text></g><g class="muted"><text x="33" y="101" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">3</tspan></text></g><g class="muted"><text x="103" y="101" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">4</tspan></text></g><rect class="c2" x="280" y="14" width="70" height="70" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="280" y="84" width="70" height="70" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="210" y1="14" x2="350" y2="14" stroke="currentColor" stroke-width="1"/><line x1="210" y1="84" x2="350" y2="84" stroke="currentColor" stroke-width="1"/><line x1="210" y1="154" x2="350" y2="154" stroke="currentColor" stroke-width="1"/><line x1="210" y1="14" x2="210" y2="154" stroke="currentColor" stroke-width="1"/><line x1="280" y1="14" x2="280" y2="154" stroke="currentColor" stroke-width="1"/><line x1="350" y1="14" x2="350" y2="154" stroke="currentColor" stroke-width="1"/></g><g class="c3"><g><line x1="315" y1="45.9" x2="315" y2="64.8" stroke="currentColor" stroke-width="1.8"/><polygon points="315,70 312.3,63.5 317.7,63.5" fill="currentColor"/></g><g><line x1="241.8" y1="119" x2="260.8" y2="119" stroke="currentColor" stroke-width="1.8"/><polygon points="266,119 259.5,121.7 259.5,116.3" fill="currentColor"/></g><circle cx="315" cy="119" r="8.4" fill="none" stroke="currentColor" stroke-width="1.6"/><g><line x1="241.8" y1="49" x2="260.8" y2="49" stroke="currentColor" stroke-width="1.8"/><polygon points="266,49 259.5,51.7 259.5,46.3" fill="currentColor"/></g></g><text x="280" y="176" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(b) policy 2</text><g class="muted"><text x="223" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">1</tspan></text></g><g class="muted"><text x="293" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">2</tspan></text></g><g class="muted"><text x="223" y="101" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">3</tspan></text></g><g class="muted"><text x="293" y="101" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">4</tspan></text></g><rect class="c2" x="470" y="14" width="70" height="70" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="470" y="84" width="70" height="70" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="400" y1="14" x2="540" y2="14" stroke="currentColor" stroke-width="1"/><line x1="400" y1="84" x2="540" y2="84" stroke="currentColor" stroke-width="1"/><line x1="400" y1="154" x2="540" y2="154" stroke="currentColor" stroke-width="1"/><line x1="400" y1="14" x2="400" y2="154" stroke="currentColor" stroke-width="1"/><line x1="470" y1="14" x2="470" y2="154" stroke="currentColor" stroke-width="1"/><line x1="540" y1="14" x2="540" y2="154" stroke="currentColor" stroke-width="1"/></g><g class="c3"><g><line x1="505" y1="45.9" x2="505" y2="64.8" stroke="currentColor" stroke-width="1.8"/><polygon points="505,70 502.3,63.5 507.7,63.5" fill="currentColor"/></g><g><line x1="431.9" y1="119" x2="450.8" y2="119" stroke="currentColor" stroke-width="1.8"/><polygon points="456,119 449.5,121.7 449.5,116.3" fill="currentColor"/></g><circle cx="505" cy="119" r="8.4" fill="none" stroke="currentColor" stroke-width="1.6"/><g><line x1="432.6" y1="49" x2="446.1" y2="49" stroke="currentColor" stroke-width="1.8"/><polygon points="451.3,49 444.8,51.7 444.8,46.3" fill="currentColor"/></g><text x="460.3" y="46" text-anchor="middle" font-size="9" font-style="normal" fill="currentColor">0.5</text><g><line x1="435" y1="46.6" x2="435" y2="60.1" stroke="currentColor" stroke-width="1.8"/><polygon points="435,65.3 432.3,58.8 437.7,58.8" fill="currentColor"/></g><text x="444" y="77.3" text-anchor="middle" font-size="9" font-style="normal" fill="currentColor">0.5</text></g><text x="470" y="176" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(c) policy 3</text><g class="muted"><text x="413" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">1</tspan></text></g><g class="muted"><text x="483" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">2</tspan></text></g><g class="muted"><text x="413" y="101" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">3</tspan></text></g><g class="muted"><text x="483" y="101" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">4</tspan></text></g></svg>
+  <figcaption>Figure 3. Three policies that differ only at \(s_1\). Policy 3 goes right or down with probability \(0.5\) each.</figcaption>
+</figure>
+
+<p>Starting from \(s_1\), the discounted returns are</p>
+
+\[
+\begin{aligned}
+\text{return}_1 &amp;= 0 + \gamma\cdot 1 + \gamma^2\cdot 1 + \cdots = \frac{\gamma}{1-\gamma}, \\
+\text{return}_2 &amp;= -1 + \gamma\cdot 1 + \gamma^2\cdot 1 + \cdots = -1 + \frac{\gamma}{1-\gamma}, \\
+\text{return}_3 &amp;= 0.5\Big(-1 + \frac{\gamma}{1-\gamma}\Big) + 0.5\,\frac{\gamma}{1-\gamma} = -0.5 + \frac{\gamma}{1-\gamma} .
+\end{aligned}
+\]
+
+<p>
+  So \(\text{return}_1 &gt; \text{return}_3 &gt; \text{return}_2\) for every \(\gamma\): returns rank the policies exactly as intuition does.
+  Notice, however, that \(\text{return}_3\) is not the return of any single trajectory. Policy 3 produces two different trajectories, and
+  \(\text{return}_3\) is their <em>average</em>. As soon as the policy or the model is random, we must evaluate a policy by an expected return.
+  That expected return is the state value.
+</p>
+
+<h3 id="definition-of-the-state-value">2.2 Definition</h3>
+
+<p>
+  Let \(t = 0, 1, 2, \dots\) index time steps. At time \(t\) the agent is in state \(S_t\), takes action \(A_t\), and then receives the reward
+  \(R_{t+1}\) and moves to \(S_{t+1}\):
+</p>
+
+\[
+S_t \xrightarrow{A_t} R_{t+1}, S_{t+1} \xrightarrow{A_{t+1}} R_{t+2}, S_{t+2} \xrightarrow{A_{t+2}} R_{t+3}, S_{t+3} \;\cdots
+\]
+
+<p>
+  All of these are random variables. The discounted return from time \(t\) is
+</p>
+
+\[
+\begin{equation}
+G_t \doteq R_{t+1} + \gamma R_{t+2} + \gamma^2 R_{t+3} + \cdots = R_{t+1} + \gamma\,(R_{t+2} + \gamma R_{t+3} + \cdots) = R_{t+1} + \gamma\, G_{t+1},
+\label{eq:Gt}
+\end{equation}
+\]
+
+<p>which is again a random variable. Its conditional expectation is the <strong>state value</strong> of \(s\) under policy \(\pi\):</p>
+
+\[
+\begin{equation}
+v_\pi(s) \doteq \mathbb{E}\,[\,G_t \,|\, S_t = s\,].
+\label{eq:v}
+\end{equation}
+\]
+
+<ul>
+  <li>\(v_\pi(s)\) depends on \(s\), the state we start from.</li>
+  <li>\(v_\pi(s)\) depends on \(\pi\), the policy that generates the trajectories. A different policy generally has different values.</li>
+  <li>\(v_\pi(s)\) does <em>not</em> depend on \(t\): the model and the policy do not change over time, so it does not matter when we start.</li>
+</ul>
+
+<p>
+  If the policy and the model are both deterministic, there is only one trajectory from each state and the state value is just its return.
+  Otherwise the state value is the mean of the returns. Either way, a policy with larger state values is a better policy, and this is how we
+  will compare policies from now on.
+</p>
+
+<h2 id="the-bellman-equation">3. The Bellman equation</h2>
+
+<h3 id="derivation">3.1 Derivation</h3>
+
+<p>Insert \(\eqref{eq:Gt}\) into \(\eqref{eq:v}\) and split the expectation:</p>
+
+\[
+\begin{equation}
+v_\pi(s) = \mathbb{E}[R_{t+1} + \gamma G_{t+1}\,|\,S_t = s] = \underbrace{\mathbb{E}[R_{t+1}\,|\,S_t = s]}_{\text{immediate reward}}
++ \gamma\,\underbrace{\mathbb{E}[G_{t+1}\,|\,S_t = s]}_{\text{future rewards}} .
+\label{eq:split}
+\end{equation}
+\]
+
+<p>
+  <strong>The immediate reward.</strong> Condition on the action (law of total expectation): the action is chosen with probability
+  \(\pi(a\,|\,s)\), and given \((s, a)\) the reward follows \(p(r\,|\,s,a)\). So
+</p>
+
+\[
+\mathbb{E}[R_{t+1}\,|\,S_t = s] = \sum_a \pi(a\,|\,s)\,\mathbb{E}[R_{t+1}\,|\,S_t = s, A_t = a] = \sum_a \pi(a\,|\,s) \sum_r p(r\,|\,s,a)\, r .
+\]
+
+<p><strong>The future rewards.</strong> Now condition on the next state:</p>
+
+\[
+\begin{aligned}
+\mathbb{E}[G_{t+1}\,|\,S_t = s]
+&amp;= \sum_{s'} \mathbb{E}[G_{t+1}\,|\,S_t = s, S_{t+1} = s']\; p(s'\,|\,s) \\
+&amp;= \sum_{s'} \mathbb{E}[G_{t+1}\,|\,S_{t+1} = s']\; p(s'\,|\,s) &amp;&amp; \text{(Markov property)} \\
+&amp;= \sum_{s'} v_\pi(s')\; p(s'\,|\,s) = \sum_{s'} v_\pi(s') \sum_a \pi(a\,|\,s)\, p(s'\,|\,s, a).
+\end{aligned}
+\]
+
+<p>
+  The second line is where the Markov property enters: once we know that the agent is in \(s'\) at time \(t+1\), where it came from tells us
+  nothing more about the rewards after \(t+1\). The third line uses that the state value does not depend on time, so the expected return from
+  \(s'\) at time \(t+1\) is \(v_\pi(s')\). The last step expands the one-step transition probability under the policy,
+  \(p(s'\,|\,s) = \sum_a \pi(a\,|\,s)\,p(s'\,|\,s,a)\).
+</p>
+
+<p>Putting the two terms back into \(\eqref{eq:split}\) gives the <strong>Bellman equation</strong>:</p>
+
+\[
+\begin{equation}
+v_\pi(s) = \sum_a \pi(a\,|\,s) \Big[ \sum_r p(r\,|\,s,a)\, r + \gamma \sum_{s'} p(s'\,|\,s,a)\, v_\pi(s') \Big], \qquad \text{for all } s \in \mathcal{S}.
+\label{eq:bellman}
+\end{equation}
+\]
+
+<p>Written with expectations, it reads more clearly as "average over the action, then over what the environment does":</p>
+
+\[
+\begin{equation}
+v_\pi(s) = \mathop{\mathbb{E}}_{a \sim \pi(\cdot|s)} \Big[ \mathop{\mathbb{E}}_{r \sim p(\cdot|s,a)}[\,r\,] + \gamma \mathop{\mathbb{E}}_{s' \sim p(\cdot|s,a)}[\,v_\pi(s')\,] \Big]
+= \mathop{\mathbb{E}}_{a \sim \pi(\cdot|s)} \Big[ \mathop{\mathbb{E}}_{r, s' \sim p(\cdot,\cdot|s,a)}\big[\, r + \gamma\, v_\pi(s') \,\big] \Big].
+\label{eq:bellman-exp}
+\end{equation}
+\]
+
+<p>
+  The second form draws \(r\) and \(s'\) jointly from \(p(r, s'\,|\,s, a)\); the first uses only the two marginals \(p(r\,|\,s,a)\) and
+  \(p(s'\,|\,s,a)\). They agree because the expectation of a sum only needs the marginal distribution of each term (linearity of expectation),
+  whether or not \(r\) and \(s'\) are independent.
+</p>
+
+<p>A few remarks on what the equation says:</p>
+
+<ul>
+  <li>
+    It is not one equation but \(|\mathcal{S}|\) equations, one per state, and the unknowns \(v_\pi(\cdot)\) appear on both sides. The value of
+    a state is expressed through the values of other states. This is called <strong>bootstrapping</strong>; it looks circular, but it is just a
+    linear system, as we will see.
+  </li>
+  <li>
+    \(\pi\) is given. Solving the Bellman equation computes the values of a fixed policy, which is called <strong>policy evaluation</strong>.
+  </li>
+  <li>
+    \(p(r\,|\,s,a)\) and \(p(s'\,|\,s,a)\) are the model. In this post and the next two we assume the model is known; the fourth post removes
+    that assumption.
+  </li>
+</ul>
+
+<h3 id="an-example">3.2 An example</h3>
+
+<p>
+  Take policy 3 of Figure 3. At \(s_1\) the agent goes right (into the forbidden \(s_2\), reward \(-1\)) or down (to \(s_3\), reward \(0\))
+  with probability \(0.5\) each. Every other state has a single deterministic action. Reading off \(\eqref{eq:bellman}\) state by state:
+</p>
+
+\[
+\begin{aligned}
+v_\pi(s_1) &amp;= 0.5\,[\,0 + \gamma v_\pi(s_3)\,] + 0.5\,[\,{-1} + \gamma v_\pi(s_2)\,], \\
+v_\pi(s_2) &amp;= 1 + \gamma v_\pi(s_4), \qquad
+v_\pi(s_3) = 1 + \gamma v_\pi(s_4), \qquad
+v_\pi(s_4) = 1 + \gamma v_\pi(s_4).
+\end{aligned}
+\]
+
+<p>
+  Solving from the bottom up, \(v_\pi(s_4) = v_\pi(s_3) = v_\pi(s_2) = \frac{1}{1-\gamma}\) and \(v_\pi(s_1) = -0.5 + \frac{\gamma}{1-\gamma}\),
+  which is exactly \(\text{return}_3\) from Section 2.1. With \(\gamma = 0.9\): \(v_\pi = (8.5,\ 10,\ 10,\ 10)\).
+</p>
+
+<h3 id="matrix-vector-form">3.3 Matrix–vector form</h3>
+
+<p>Collect the policy-averaged reward and transition probability of each state:</p>
+
+\[
+r_\pi(s) \doteq \sum_a \pi(a\,|\,s) \sum_r p(r\,|\,s,a)\, r = \mathbb{E}[R_{t+1}\,|\,S_t = s],
+\qquad
+p_\pi(s'\,|\,s) \doteq \sum_a \pi(a\,|\,s)\, p(s'\,|\,s,a) = \mathop{\mathbb{E}}_{a\sim\pi(\cdot|s)}\big[\,p(s'\,|\,s,a)\,\big].
+\]
+
+<p>
+  Here \(p_\pi(s'\,|\,s)\) is the probability of moving from \(s\) to \(s'\) in one step under \(\pi\). The Bellman equation becomes
+  \(v_\pi(s) = r_\pi(s) + \gamma \sum_{s'} p_\pi(s'\,|\,s)\, v_\pi(s')\). Writing it for all \(n = |\mathcal{S}|\) states at once:
+</p>
+
+\[
+\underbrace{\begin{bmatrix} v_\pi(s_1) \\ v_\pi(s_2) \\ \vdots \\ v_\pi(s_n) \end{bmatrix}}_{v_\pi}
+=
+\underbrace{\begin{bmatrix} r_\pi(s_1) \\ r_\pi(s_2) \\ \vdots \\ r_\pi(s_n) \end{bmatrix}}_{r_\pi}
++ \gamma
+\underbrace{\begin{bmatrix}
+p_\pi(s_1|s_1) &amp; p_\pi(s_2|s_1) &amp; \cdots &amp; p_\pi(s_n|s_1) \\
+p_\pi(s_1|s_2) &amp; p_\pi(s_2|s_2) &amp; \cdots &amp; p_\pi(s_n|s_2) \\
+\vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+p_\pi(s_1|s_n) &amp; p_\pi(s_2|s_n) &amp; \cdots &amp; p_\pi(s_n|s_n)
+\end{bmatrix}}_{P_\pi}
+\underbrace{\begin{bmatrix} v_\pi(s_1) \\ v_\pi(s_2) \\ \vdots \\ v_\pi(s_n) \end{bmatrix}}_{v_\pi},
+\]
+
+\[
+\begin{equation}
+v_\pi = r_\pi + \gamma P_\pi v_\pi
+\qquad\Longleftrightarrow\qquad
+(I - \gamma P_\pi)\, v_\pi = r_\pi .
+\label{eq:bellman-matrix}
+\end{equation}
+\]
+
+<p>The matrix \(P_\pi\), with \([P_\pi]_{ij} = p_\pi(s_j\,|\,s_i)\), has two properties that we will use again and again:</p>
+
+<ol>
+  <li>every entry lies in \([0, 1]\), so \(P_\pi \ge 0\) (in this series, \(\ge\) between vectors or matrices is elementwise);</li>
+  <li>
+    every row is a probability distribution over the next state, so every row sums to one: \(P_\pi \mathbf{1} = \mathbf{1}\), where
+    \(\mathbf{1} = [1, \dots, 1]^\top\). Such a matrix is called <em>(row-)stochastic</em>.
+  </li>
+</ol>
+
+<p>For policy 3 of Figure 3, for instance,</p>
+
+\[
+\begin{bmatrix} v_\pi(s_1) \\ v_\pi(s_2) \\ v_\pi(s_3) \\ v_\pi(s_4) \end{bmatrix}
+=
+\begin{bmatrix} 0.5(0) + 0.5(-1) \\ 1 \\ 1 \\ 1 \end{bmatrix}
++ \gamma
+\begin{bmatrix} 0 &amp; 0.5 &amp; 0.5 &amp; 0 \\ 0 &amp; 0 &amp; 0 &amp; 1 \\ 0 &amp; 0 &amp; 0 &amp; 1 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}
+\begin{bmatrix} v_\pi(s_1) \\ v_\pi(s_2) \\ v_\pi(s_3) \\ v_\pi(s_4) \end{bmatrix}.
+\]
+
+<h2 id="solving-the-bellman-equation">4. Solving the Bellman equation</h2>
+
+<p>
+  Equation \(\eqref{eq:bellman-matrix}\) is a linear system. It has exactly one solution if and only if \(I - \gamma P_\pi\) is invertible, so
+  that is the first thing to check. Then there are two ways to solve it.
+</p>
+
+<h3 id="i-minus-gamma-p-is-invertible">4.1 \(I - \gamma P_\pi\) is invertible</h3>
+
+<p>The argument has three steps.</p>
+
+<p>
+  <strong>Step 1: a matrix is invertible if and only if \(0\) is not one of its eigenvalues.</strong> If \(A\) is invertible and
+  \(A\mathbf{x} = 0\cdot\mathbf{x} = \mathbf{0}\), then \(\mathbf{x} = A^{-1}\mathbf{0} = \mathbf{0}\), so no eigenvector has eigenvalue \(0\).
+  Conversely, the characteristic polynomial factors over its eigenvalues \(\lambda_1, \dots, \lambda_n\) as
+</p>
+
+\[
+f(\lambda) = \det(A - \lambda I) = (-1)^n (\lambda - \lambda_1)(\lambda - \lambda_2)\cdots(\lambda - \lambda_n),
+\]
+
+<p>
+  so \(\det A = f(0) = \lambda_1\lambda_2\cdots\lambda_n\). If no \(\lambda_i\) is zero, then \(\det A \neq 0\) and \(A\) is invertible.
+</p>
+
+<div class="theorem">
+  <p class="thm-title">Step 2: Gershgorin circle theorem [3]</p>
+  <p>
+    Every eigenvalue \(\lambda\) of a matrix \(A \in \mathbb{C}^{n\times n}\) lies in at least one of the discs
+    \(D_i = \big\{ z \in \mathbb{C} : |z - a_{ii}| \le \sum_{j\neq i} |a_{ij}| \big\}\), \(i = 1, \dots, n\): the disc centred at the diagonal
+    entry of row \(i\) whose radius is the sum of the absolute values of the other entries in that row.
+  </p>
+</div>
+
+<p>
+  <em>Proof.</em> Let \(A\mathbf{x} = \lambda\mathbf{x}\) with \(\mathbf{x} \neq \mathbf{0}\), and pick the index \(i\) of the largest entry,
+  \(|x_i| = \max_j |x_j| &gt; 0\). Row \(i\) of \(A\mathbf{x} = \lambda\mathbf{x}\) says \(\sum_j a_{ij}x_j = \lambda x_i\), that is,
+</p>
+
+\[
+(\lambda - a_{ii})\, x_i = \sum_{j \neq i} a_{ij}\, x_j
+\quad\Longrightarrow\quad
+|\lambda - a_{ii}|\,|x_i| \le \sum_{j\neq i} |a_{ij}|\,|x_j| \le \Big(\sum_{j\neq i} |a_{ij}|\Big)\,|x_i| .
+\]
+
+<p>Dividing by \(|x_i| &gt; 0\) gives \(|\lambda - a_{ii}| \le \sum_{j\neq i}|a_{ij}|\), so \(\lambda \in D_i\). \(\square\)</p>
+
+<p>
+  <strong>Step 3: apply it to \(I - \gamma P_\pi\).</strong> Write \(p_{ij} = [P_\pi]_{ij}\). Row \(i\) of \(I - \gamma P_\pi\) has diagonal
+  entry \(1 - \gamma p_{ii}\) and off-diagonal entries \(-\gamma p_{ij}\), whose absolute values add up to
+  \(\gamma\sum_{j\neq i} p_{ij} = \gamma(1 - p_{ii})\) because the row of \(P_\pi\) sums to one. Suppose \(0\) were an eigenvalue. Then for some
+  \(i\),
+</p>
+
+\[
+|0 - (1 - \gamma p_{ii})| \le \gamma (1 - p_{ii})
+\quad\Longrightarrow\quad
+1 - \gamma p_{ii} \le \gamma - \gamma p_{ii}
+\quad\Longrightarrow\quad
+1 \le \gamma ,
+\]
+
+<p>
+  (the absolute value can be dropped since \(1 - \gamma p_{ii} &gt; 0\)), which contradicts \(\gamma &lt; 1\). So \(0\) is not an eigenvalue
+  and \(I - \gamma P_\pi\) is invertible. Geometrically, the leftmost point of disc \(i\) is
+  \((1 - \gamma p_{ii}) - \gamma(1 - p_{ii}) = 1 - \gamma\), the same for every row: all discs sit to the right of the line
+  \(\operatorname{Re} z = 1 - \gamma &gt; 0\).
+</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 470 330" width="470" role="img" aria-label="Gershgorin discs of I minus gamma P all lie to the right of the line Re equals one minus gamma" xmlns="http://www.w3.org/2000/svg">
+<g class="muted"><g><line x1="17" y1="165" x2="414" y2="165" stroke="currentColor" stroke-width="1.2"/><polygon points="419.6,165 412.6,167.9 412.6,162.1" fill="currentColor"/></g><g><line x1="50" y1="319" x2="50" y2="16.6" stroke="currentColor" stroke-width="1.2"/><polygon points="50,11 52.9,18 47.1,18" fill="currentColor"/></g><text x="415.2" y="183" text-anchor="middle" font-size="12" font-style="normal" fill="currentColor">Re</text><text x="36" y="19.8" text-anchor="middle" font-size="12" font-style="normal" fill="currentColor">Im</text><text x="42" y="181" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">0</text><line x1="270" y1="161" x2="270" y2="169" stroke="currentColor" stroke-width="1"/><text x="270" y="181" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text></g><circle class="c1" cx="111.6" cy="165" r="39.6" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.4"/><g class="c1"><circle cx="111.6" cy="165" r="2.5" fill="currentColor"/></g><circle class="c2" cx="171" cy="165" r="99" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.4"/><g class="c2"><circle cx="171" cy="165" r="2.5" fill="currentColor"/></g><circle class="c3" cx="230.4" cy="165" r="158.4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.4"/><g class="c3"><circle cx="230.4" cy="165" r="2.5" fill="currentColor"/></g><circle class="c1" cx="91.8" cy="165" r="19.8" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.4"/><g class="c1"><circle cx="91.8" cy="165" r="2.5" fill="currentColor"/></g><g class="c2"><line x1="72" y1="15.4" x2="72" y2="314.6" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4"/><text x="78" y="318.6" text-anchor="start" font-size="12" font-style="normal" fill="currentColor">Re = 1 − γ</text></g><circle cx="263.3" cy="165" r="3.6" fill="currentColor"/><circle cx="164.6" cy="165" r="3.6" fill="currentColor"/><circle cx="104.8" cy="165" r="3.6" fill="currentColor"/><circle cx="72" cy="165" r="3.6" fill="currentColor"/></svg>
+  <figcaption>
+    Figure 4. Gershgorin discs of \(I - \gamma P\) for a \(4\times 4\) stochastic matrix \(P\) and \(\gamma = 0.9\), with the actual
+    eigenvalues in black. Every disc touches the dashed line \(\operatorname{Re} z = 1-\gamma\) and none reaches \(0\). One eigenvalue is exactly
+    \(1 - \gamma\): since \(P\mathbf{1} = \mathbf{1}\), \(\mathbf{1}\) is an eigenvector of \(I - \gamma P\) with eigenvalue \(1-\gamma\).
+  </figcaption>
+</figure>
+
+<h3 id="closed-form-solution">4.2 The closed-form solution</h3>
+
+<p>Since \(I - \gamma P_\pi\) is invertible, the Bellman equation has the unique solution</p>
+
+\[
+\begin{equation}
+v_\pi = (I - \gamma P_\pi)^{-1}\, r_\pi .
+\label{eq:closed-form}
+\end{equation}
+\]
+
+<p>The inverse has a useful series expansion, the matrix version of \(\frac{1}{1-x} = 1 + x + x^2 + \cdots\) for \(|x| &lt; 1\):</p>
+
+\[
+\begin{equation}
+(I - \gamma P_\pi)^{-1} = I + \gamma P_\pi + \gamma^2 P_\pi^2 + \gamma^3 P_\pi^3 + \cdots
+\label{eq:neumann}
+\end{equation}
+\]
+
+<p>
+  <em>Proof.</em> Let \(A = \gamma P_\pi\) and \(S_n = I + A + \cdots + A^n\). Then \(A S_n = A + A^2 + \cdots + A^{n+1}\), and subtracting,
+</p>
+
+\[
+(I - A)\, S_n = I - A^{n+1}.
+\]
+
+<p>
+  It remains to show \(A^{n} \to 0\). One could diagonalize, \(A^n = Q\Lambda^n Q^{-1}\), and use that every eigenvalue has modulus less than
+  one; but \(P_\pi\) need not be diagonalizable. A norm bound is simpler and always works. The \(\infty\)-norm of a matrix is its largest
+  absolute row sum, \(\|A\|_\infty = \max_i \sum_j |a_{ij}|\), and it is submultiplicative, \(\|AB\|_\infty \le \|A\|_\infty\|B\|_\infty\).
+  Every row of \(P_\pi\) sums to one, so \(\|P_\pi\|_\infty = 1\) and
+</p>
+
+\[
+\|A^{n}\|_\infty \le \|A\|_\infty^{n} = \gamma^{n} \longrightarrow 0 .
+\]
+
+<p>Hence \((I - A)\lim_{n\to\infty} S_n = I\), which is \(\eqref{eq:neumann}\). \(\square\)</p>
+
+<p>Two consequences follow immediately, because every term of the series is a nonnegative matrix:</p>
+
+<ol>
+  <li>\((I - \gamma P_\pi)^{-1} \ge I \ge 0\), elementwise.</li>
+  <li>
+    For any vector \(r \ge 0\), \((I - \gamma P_\pi)^{-1} r \ge r \ge 0\). Equivalently, \((I - \gamma P_\pi)^{-1}\) preserves order: if
+    \(r_1 \ge r_2\) then \((I - \gamma P_\pi)^{-1} r_1 \ge (I - \gamma P_\pi)^{-1} r_2\). This monotonicity is the workhorse of the proofs in
+    the next two posts.
+  </li>
+</ol>
+
+<p>
+  The series also has a direct meaning. \([P_\pi^k]_{ij}\) is the probability of being in \(s_j\) exactly \(k\) steps after leaving \(s_i\),
+  so \([P_\pi^k r_\pi]_i = \mathbb{E}[R_{t+k+1}\,|\,S_t = s_i]\), and
+  \(v_\pi = \sum_k \gamma^k P_\pi^k r_\pi\) is nothing but \(\mathbb{E}[R_{t+1} + \gamma R_{t+2} + \gamma^2 R_{t+3} + \cdots]\) taken term by term.
+</p>
+
+<h3 id="iterative-solution">4.3 The iterative solution</h3>
+
+<p>
+  The closed form is perfect for analysis but not for computation: inverting an \(n \times n\) matrix costs \(O(n^3)\), and \(n\) can be huge.
+  In practice we iterate instead. Start from any guess \(v_0 \in \mathbb{R}^n\) and repeat
+</p>
+
+\[
+\begin{equation}
+v_{k+1} = r_\pi + \gamma P_\pi v_k, \qquad k = 0, 1, 2, \dots
+\label{eq:iterative}
+\end{equation}
+\]
+
+<p>
+  Then \(v_k \to v_\pi\). <em>Proof.</em> Let \(\delta_k = v_k - v_\pi\) be the error. Substitute \(v_k = v_\pi + \delta_k\) into
+  \(\eqref{eq:iterative}\):
+</p>
+
+\[
+v_\pi + \delta_{k+1} = r_\pi + \gamma P_\pi (v_\pi + \delta_k) = \underbrace{(r_\pi + \gamma P_\pi v_\pi)}_{=\, v_\pi} + \gamma P_\pi \delta_k
+\quad\Longrightarrow\quad
+\delta_{k+1} = \gamma P_\pi\, \delta_k .
+\]
+
+<p>Therefore \(\delta_k = (\gamma P_\pi)^k \delta_0\) and, with the same norm bound as before,</p>
+
+\[
+\|v_k - v_\pi\|_\infty = \|(\gamma P_\pi)^k \delta_0\|_\infty \le \gamma^k\, \|v_0 - v_\pi\|_\infty \longrightarrow 0 .
+\]
+
+<p>
+  The error shrinks by at least a factor \(\gamma\) per step, from any starting point. Starting from \(v_0 = 0\), the iterate \(v_k\) is exactly
+  the expected discounted sum of the first \(k\) rewards, a truncated version of the series \(\eqref{eq:neumann}\). The pattern "iterate a map
+  that shrinks distances" will come back in the next post as the contraction mapping theorem.
+</p>
+
+<h3 id="example-five-by-five">4.4 Example: a larger grid world</h3>
+
+<p>
+  Figure 5 evaluates two policies on the \(5 \times 5\) grid world of the book, with \(r_{\text{boundary}} = r_{\text{forbidden}} = -1\),
+  \(r_{\text{target}} = 1\) and \(\gamma = 0.9\). The values were computed with \(\eqref{eq:closed-form}\); the iteration gives the same
+  numbers.
+</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 600 314" width="640" role="img" aria-label="State values of a good and a bad policy in a five by five grid world" xmlns="http://www.w3.org/2000/svg">
+<rect class="c2" x="74" y="74" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="126" y="74" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="126" y="126" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="74" y="178" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="178" y="178" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="74" y="230" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="126" y="178" width="52" height="52" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="22" y1="22" x2="282" y2="22" stroke="currentColor" stroke-width="1"/><line x1="22" y1="74" x2="282" y2="74" stroke="currentColor" stroke-width="1"/><line x1="22" y1="126" x2="282" y2="126" stroke="currentColor" stroke-width="1"/><line x1="22" y1="178" x2="282" y2="178" stroke="currentColor" stroke-width="1"/><line x1="22" y1="230" x2="282" y2="230" stroke="currentColor" stroke-width="1"/><line x1="22" y1="282" x2="282" y2="282" stroke="currentColor" stroke-width="1"/><line x1="22" y1="22" x2="22" y2="282" stroke="currentColor" stroke-width="1"/><line x1="74" y1="22" x2="74" y2="282" stroke="currentColor" stroke-width="1"/><line x1="126" y1="22" x2="126" y2="282" stroke="currentColor" stroke-width="1"/><line x1="178" y1="22" x2="178" y2="282" stroke="currentColor" stroke-width="1"/><line x1="230" y1="22" x2="230" y2="282" stroke="currentColor" stroke-width="1"/><line x1="282" y1="22" x2="282" y2="282" stroke="currentColor" stroke-width="1"/></g><g class="muted"><text x="48" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="100" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="152" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="204" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="256" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text><text x="14" y="52" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="14" y="104" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="14" y="156" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="14" y="208" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="14" y="260" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text></g><g class="c3"><g><line x1="46" y1="42.8" x2="55.8" y2="42.8" stroke="currentColor" stroke-width="1.8"/><polygon points="61,42.8 54.5,45.5 54.5,40.1" fill="currentColor"/></g><g><line x1="98" y1="42.8" x2="107.8" y2="42.8" stroke="currentColor" stroke-width="1.8"/><polygon points="113,42.8 106.5,45.5 106.5,40.1" fill="currentColor"/></g><g><line x1="150.1" y1="42.8" x2="159.8" y2="42.8" stroke="currentColor" stroke-width="1.8"/><polygon points="165,42.8 158.5,45.5 158.5,40.1" fill="currentColor"/></g><g><line x1="202.1" y1="42.8" x2="211.8" y2="42.8" stroke="currentColor" stroke-width="1.8"/><polygon points="217,42.8 210.5,45.5 210.5,40.1" fill="currentColor"/></g><g><line x1="256" y1="40.8" x2="256" y2="50.6" stroke="currentColor" stroke-width="1.8"/><polygon points="256,55.8 253.3,49.3 258.7,49.3" fill="currentColor"/></g><g><line x1="48" y1="96.8" x2="48" y2="87" stroke="currentColor" stroke-width="1.8"/><polygon points="48,81.8 50.7,88.3 45.3,88.3" fill="currentColor"/></g><g><line x1="100" y1="96.8" x2="100" y2="87" stroke="currentColor" stroke-width="1.8"/><polygon points="100,81.8 102.7,88.3 97.3,88.3" fill="currentColor"/></g><g><line x1="150.1" y1="94.8" x2="159.8" y2="94.8" stroke="currentColor" stroke-width="1.8"/><polygon points="165,94.8 158.5,97.5 158.5,92.1" fill="currentColor"/></g><g><line x1="202.1" y1="94.8" x2="211.8" y2="94.8" stroke="currentColor" stroke-width="1.8"/><polygon points="217,94.8 210.5,97.5 210.5,92.1" fill="currentColor"/></g><g><line x1="256" y1="92.8" x2="256" y2="102.6" stroke="currentColor" stroke-width="1.8"/><polygon points="256,107.8 253.3,101.3 258.7,101.3" fill="currentColor"/></g><g><line x1="48" y1="148.8" x2="48" y2="139" stroke="currentColor" stroke-width="1.8"/><polygon points="48,133.8 50.7,140.3 45.3,140.3" fill="currentColor"/></g><g><line x1="102" y1="146.8" x2="92.2" y2="146.8" stroke="currentColor" stroke-width="1.8"/><polygon points="87,146.8 93.5,144.1 93.5,149.5" fill="currentColor"/></g><g><line x1="152" y1="144.9" x2="152" y2="154.6" stroke="currentColor" stroke-width="1.8"/><polygon points="152,159.8 149.3,153.3 154.7,153.3" fill="currentColor"/></g><g><line x1="202.1" y1="146.8" x2="211.8" y2="146.8" stroke="currentColor" stroke-width="1.8"/><polygon points="217,146.8 210.5,149.5 210.5,144.1" fill="currentColor"/></g><g><line x1="256" y1="144.9" x2="256" y2="154.6" stroke="currentColor" stroke-width="1.8"/><polygon points="256,159.8 253.3,153.3 258.7,153.3" fill="currentColor"/></g><g><line x1="48" y1="200.8" x2="48" y2="191" stroke="currentColor" stroke-width="1.8"/><polygon points="48,185.8 50.7,192.3 45.3,192.3" fill="currentColor"/></g><g><line x1="98" y1="198.8" x2="107.8" y2="198.8" stroke="currentColor" stroke-width="1.8"/><polygon points="113,198.8 106.5,201.5 106.5,196.1" fill="currentColor"/></g><circle cx="152" cy="198.8" r="4.7" fill="none" stroke="currentColor" stroke-width="1.6"/><g><line x1="205.9" y1="198.8" x2="196.2" y2="198.8" stroke="currentColor" stroke-width="1.8"/><polygon points="191,198.8 197.5,196.1 197.5,201.5" fill="currentColor"/></g><g><line x1="256" y1="196.9" x2="256" y2="206.6" stroke="currentColor" stroke-width="1.8"/><polygon points="256,211.8 253.3,205.3 258.7,205.3" fill="currentColor"/></g><g><line x1="48" y1="252.8" x2="48" y2="243" stroke="currentColor" stroke-width="1.8"/><polygon points="48,237.8 50.7,244.3 45.3,244.3" fill="currentColor"/></g><g><line x1="98" y1="250.8" x2="107.8" y2="250.8" stroke="currentColor" stroke-width="1.8"/><polygon points="113,250.8 106.5,253.5 106.5,248.1" fill="currentColor"/></g><g><line x1="152" y1="252.8" x2="152" y2="243" stroke="currentColor" stroke-width="1.8"/><polygon points="152,237.8 154.7,244.3 149.3,244.3" fill="currentColor"/></g><g><line x1="205.9" y1="250.8" x2="196.2" y2="250.8" stroke="currentColor" stroke-width="1.8"/><polygon points="191,250.8 197.5,248.1 197.5,253.5" fill="currentColor"/></g><g><line x1="257.9" y1="250.8" x2="248.2" y2="250.8" stroke="currentColor" stroke-width="1.8"/><polygon points="243,250.8 249.5,248.1 249.5,253.5" fill="currentColor"/></g></g><text x="48" y="66.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3.5</text><text x="100" y="66.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3.9</text><text x="152" y="66.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4.3</text><text x="204" y="66.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4.8</text><text x="256" y="66.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5.3</text><text x="48" y="118.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3.1</text><text x="100" y="118.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3.5</text><text x="152" y="118.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4.8</text><text x="204" y="118.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5.3</text><text x="256" y="118.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5.9</text><text x="48" y="170.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2.8</text><text x="100" y="170.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2.5</text><text x="152" y="170.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">10.0</text><text x="204" y="170.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5.9</text><text x="256" y="170.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">6.6</text><text x="48" y="222.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2.5</text><text x="100" y="222.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">10.0</text><text x="152" y="222.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">10.0</text><text x="204" y="222.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">10.0</text><text x="256" y="222.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">7.3</text><text x="48" y="274.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2.3</text><text x="100" y="274.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">9.0</text><text x="152" y="274.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">10.0</text><text x="204" y="274.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">9.0</text><text x="256" y="274.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">8.1</text><text x="152" y="304" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(a) a good policy</text><rect class="c2" x="382" y="74" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="434" y="74" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="434" y="126" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="382" y="178" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="486" y="178" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="382" y="230" width="52" height="52" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="434" y="178" width="52" height="52" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="330" y1="22" x2="590" y2="22" stroke="currentColor" stroke-width="1"/><line x1="330" y1="74" x2="590" y2="74" stroke="currentColor" stroke-width="1"/><line x1="330" y1="126" x2="590" y2="126" stroke="currentColor" stroke-width="1"/><line x1="330" y1="178" x2="590" y2="178" stroke="currentColor" stroke-width="1"/><line x1="330" y1="230" x2="590" y2="230" stroke="currentColor" stroke-width="1"/><line x1="330" y1="282" x2="590" y2="282" stroke="currentColor" stroke-width="1"/><line x1="330" y1="22" x2="330" y2="282" stroke="currentColor" stroke-width="1"/><line x1="382" y1="22" x2="382" y2="282" stroke="currentColor" stroke-width="1"/><line x1="434" y1="22" x2="434" y2="282" stroke="currentColor" stroke-width="1"/><line x1="486" y1="22" x2="486" y2="282" stroke="currentColor" stroke-width="1"/><line x1="538" y1="22" x2="538" y2="282" stroke="currentColor" stroke-width="1"/><line x1="590" y1="22" x2="590" y2="282" stroke="currentColor" stroke-width="1"/></g><g class="muted"><text x="356" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="408" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="460" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="512" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="564" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text><text x="322" y="52" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="322" y="104" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="322" y="156" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="322" y="208" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="322" y="260" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text></g><g class="c3"><g><line x1="354.1" y1="42.8" x2="363.8" y2="42.8" stroke="currentColor" stroke-width="1.8"/><polygon points="369,42.8 362.5,45.5 362.5,40.1" fill="currentColor"/></g><g><line x1="406.1" y1="42.8" x2="415.8" y2="42.8" stroke="currentColor" stroke-width="1.8"/><polygon points="421,42.8 414.5,45.5 414.5,40.1" fill="currentColor"/></g><g><line x1="458.1" y1="42.8" x2="467.8" y2="42.8" stroke="currentColor" stroke-width="1.8"/><polygon points="473,42.8 466.5,45.5 466.5,40.1" fill="currentColor"/></g><g><line x1="510.1" y1="42.8" x2="519.8" y2="42.8" stroke="currentColor" stroke-width="1.8"/><polygon points="525,42.8 518.5,45.5 518.5,40.1" fill="currentColor"/></g><g><line x1="562" y1="42.8" x2="571.8" y2="42.8" stroke="currentColor" stroke-width="1.8"/><polygon points="577,42.8 570.5,45.5 570.5,40.1" fill="currentColor"/></g><g><line x1="354.1" y1="94.8" x2="363.8" y2="94.8" stroke="currentColor" stroke-width="1.8"/><polygon points="369,94.8 362.5,97.5 362.5,92.1" fill="currentColor"/></g><g><line x1="406.1" y1="94.8" x2="415.8" y2="94.8" stroke="currentColor" stroke-width="1.8"/><polygon points="421,94.8 414.5,97.5 414.5,92.1" fill="currentColor"/></g><g><line x1="458.1" y1="94.8" x2="467.8" y2="94.8" stroke="currentColor" stroke-width="1.8"/><polygon points="473,94.8 466.5,97.5 466.5,92.1" fill="currentColor"/></g><g><line x1="510.1" y1="94.8" x2="519.8" y2="94.8" stroke="currentColor" stroke-width="1.8"/><polygon points="525,94.8 518.5,97.5 518.5,92.1" fill="currentColor"/></g><g><line x1="562" y1="94.8" x2="571.8" y2="94.8" stroke="currentColor" stroke-width="1.8"/><polygon points="577,94.8 570.5,97.5 570.5,92.1" fill="currentColor"/></g><g><line x1="354.1" y1="146.8" x2="363.8" y2="146.8" stroke="currentColor" stroke-width="1.8"/><polygon points="369,146.8 362.5,149.5 362.5,144.1" fill="currentColor"/></g><g><line x1="406.1" y1="146.8" x2="415.8" y2="146.8" stroke="currentColor" stroke-width="1.8"/><polygon points="421,146.8 414.5,149.5 414.5,144.1" fill="currentColor"/></g><g><line x1="458.1" y1="146.8" x2="467.8" y2="146.8" stroke="currentColor" stroke-width="1.8"/><polygon points="473,146.8 466.5,149.5 466.5,144.1" fill="currentColor"/></g><g><line x1="510.1" y1="146.8" x2="519.8" y2="146.8" stroke="currentColor" stroke-width="1.8"/><polygon points="525,146.8 518.5,149.5 518.5,144.1" fill="currentColor"/></g><g><line x1="562" y1="146.8" x2="571.8" y2="146.8" stroke="currentColor" stroke-width="1.8"/><polygon points="577,146.8 570.5,149.5 570.5,144.1" fill="currentColor"/></g><g><line x1="354.1" y1="198.8" x2="363.8" y2="198.8" stroke="currentColor" stroke-width="1.8"/><polygon points="369,198.8 362.5,201.5 362.5,196.1" fill="currentColor"/></g><g><line x1="406.1" y1="198.8" x2="415.8" y2="198.8" stroke="currentColor" stroke-width="1.8"/><polygon points="421,198.8 414.5,201.5 414.5,196.1" fill="currentColor"/></g><g><line x1="458.1" y1="198.8" x2="467.8" y2="198.8" stroke="currentColor" stroke-width="1.8"/><polygon points="473,198.8 466.5,201.5 466.5,196.1" fill="currentColor"/></g><g><line x1="510.1" y1="198.8" x2="519.8" y2="198.8" stroke="currentColor" stroke-width="1.8"/><polygon points="525,198.8 518.5,201.5 518.5,196.1" fill="currentColor"/></g><g><line x1="562" y1="198.8" x2="571.8" y2="198.8" stroke="currentColor" stroke-width="1.8"/><polygon points="577,198.8 570.5,201.5 570.5,196.1" fill="currentColor"/></g><g><line x1="354.1" y1="250.8" x2="363.8" y2="250.8" stroke="currentColor" stroke-width="1.8"/><polygon points="369,250.8 362.5,253.5 362.5,248.1" fill="currentColor"/></g><g><line x1="406.1" y1="250.8" x2="415.8" y2="250.8" stroke="currentColor" stroke-width="1.8"/><polygon points="421,250.8 414.5,253.5 414.5,248.1" fill="currentColor"/></g><g><line x1="458.1" y1="250.8" x2="467.8" y2="250.8" stroke="currentColor" stroke-width="1.8"/><polygon points="473,250.8 466.5,253.5 466.5,248.1" fill="currentColor"/></g><g><line x1="510.1" y1="250.8" x2="519.8" y2="250.8" stroke="currentColor" stroke-width="1.8"/><polygon points="525,250.8 518.5,253.5 518.5,248.1" fill="currentColor"/></g><g><line x1="562" y1="250.8" x2="571.8" y2="250.8" stroke="currentColor" stroke-width="1.8"/><polygon points="577,250.8 570.5,253.5 570.5,248.1" fill="currentColor"/></g></g><text x="356" y="66.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−6.6</text><text x="408" y="66.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−7.3</text><text x="460" y="66.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−8.1</text><text x="512" y="66.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−9.0</text><text x="564" y="66.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−10.0</text><text x="356" y="118.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−8.5</text><text x="408" y="118.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−8.3</text><text x="460" y="118.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−8.1</text><text x="512" y="118.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−9.0</text><text x="564" y="118.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−10.0</text><text x="356" y="170.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−7.5</text><text x="408" y="170.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−8.3</text><text x="460" y="170.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−8.1</text><text x="512" y="170.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−9.0</text><text x="564" y="170.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−10.0</text><text x="356" y="222.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−7.5</text><text x="408" y="222.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−7.2</text><text x="460" y="222.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−9.1</text><text x="512" y="222.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−9.0</text><text x="564" y="222.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−10.0</text><text x="356" y="274.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−7.6</text><text x="408" y="274.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−7.3</text><text x="460" y="274.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−8.1</text><text x="512" y="274.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−9.0</text><text x="564" y="274.7" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">−10.0</text><text x="460" y="304" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(b) “always move right”</text></svg>
+  <figcaption>
+    Figure 5. Two policies and their state values (number under each arrow). (a) A sensible policy: the values are largest at and around the target
+    and decrease with the distance from it. (b) "Always move right" keeps bumping into the right wall; the right
+    column has value \(-1/(1-\gamma) = -10\).
+  </figcaption>
+</figure>
+
+<p>
+  The values tell the story. Under the good policy, the target is worth \(1/(1-\gamma) = 10\), and a state that is \(d \ge 1\)
+  steps away from it along the policy is worth exactly \(10\,\gamma^{d-1}\) (zero rewards on the way, then \(+1\) forever), so the closer a
+  state is to the target, the more it is worth. Under the bad policy all values are negative. State values really do measure how
+  good a policy is.
+</p>
+
+<h2 id="action-values">5. Action values</h2>
+
+<h3 id="definition-of-the-action-value">5.1 From state values to action values</h3>
+
+<p>
+  A state value tells us how good it is to <em>be</em> in a state. To improve a policy we also need to know how good it is to <em>take</em> a
+  particular action in a state. The <strong>action value</strong> (more precisely, the state–action value) of the pair \((s,a)\) is the expected
+  return after taking \(a\) in \(s\) and following \(\pi\) afterwards:
+</p>
+
+\[
+q_\pi(s, a) \doteq \mathbb{E}\,[\,G_t \,|\, S_t = s, A_t = a\,].
+\]
+
+<p>
+  <strong>From action values to the state value.</strong> Conditioning on the action,
+  \(\mathbb{E}[G_t\,|\,S_t=s] = \sum_a \pi(a\,|\,s)\,\mathbb{E}[G_t\,|\,S_t=s, A_t=a]\), so
+</p>
+
+\[
+\begin{equation}
+v_\pi(s) = \sum_a \pi(a\,|\,s)\, q_\pi(s, a) = \mathop{\mathbb{E}}_{a\sim\pi(\cdot|s)}[\,q_\pi(s,a)\,].
+\label{eq:v-from-q}
+\end{equation}
+\]
+
+<p>
+  <strong>From state values to action values.</strong> Comparing \(\eqref{eq:v-from-q}\) with the Bellman equation \(\eqref{eq:bellman}\), the
+  bracket in \(\eqref{eq:bellman}\) is exactly the action value:
+</p>
+
+\[
+\begin{equation}
+q_\pi(s, a) = \sum_r p(r\,|\,s,a)\, r + \gamma \sum_{s'} p(s'\,|\,s,a)\, v_\pi(s') = \mathop{\mathbb{E}}_{r, s' \sim p(\cdot,\cdot|s,a)}\big[\,r + \gamma\, v_\pi(s')\,\big],
+\label{eq:q-from-v}
+\end{equation}
+\]
+
+<p>the mean immediate reward plus the discounted mean value of wherever the action leads. The two relations are two sides of one coin.</p>
+
+<p>
+  <strong>Example.</strong> For policy 3 of Figure 3 we found \(v_\pi = (8.5, 10, 10, 10)\) with \(\gamma = 0.9\). The five action values at
+  \(s_1\) are
+</p>
+
+\[
+\begin{aligned}
+q_\pi(s_1, a_1) &amp;= -1 + \gamma v_\pi(s_1) = 6.65, &amp; q_\pi(s_1, a_2) &amp;= -1 + \gamma v_\pi(s_2) = 8, &amp; q_\pi(s_1, a_3) &amp;= 0 + \gamma v_\pi(s_3) = 9, \\
+q_\pi(s_1, a_4) &amp;= -1 + \gamma v_\pi(s_1) = 6.65, &amp; q_\pi(s_1, a_5) &amp;= 0 + \gamma v_\pi(s_1) = 7.65, &amp;&amp;
+\end{aligned}
+\]
+
+<p>and indeed \(v_\pi(s_1) = 0.5\, q_\pi(s_1, a_2) + 0.5\, q_\pi(s_1, a_3) = 8.5\).</p>
+
+<p>
+  Note that we computed the values of \(a_1\), \(a_4\) and \(a_5\) although the policy never takes them. It is tempting to skip them or set
+  them to zero, but that is wrong. An action that the current policy does not select still has a well-defined value: take it once, then follow
+  \(\pi\). And not being selected does not mean being bad; maybe the policy is the bad one. Since the goal of reinforcement learning is to find
+  better policies, we must evaluate <em>all</em> actions. Here, for instance, \(a_3\) has the largest value at \(s_1\), which suggests changing
+  the policy to always go down. That idea is the starting point of the next post.
+</p>
+
+<h3 id="the-bellman-equation-in-terms-of-action-values">5.2 The Bellman equation in terms of action values</h3>
+
+<p>Substituting \(\eqref{eq:v-from-q}\) (at the next state \(s'\)) into \(\eqref{eq:q-from-v}\) gives an equation for action values alone:</p>
+
+\[
+\begin{equation}
+q_\pi(s,a) = \mathop{\mathbb{E}}_{r\sim p(\cdot|s,a)}[\,r\,] + \gamma \mathop{\mathbb{E}}_{s'\sim p(\cdot|s,a)}\Big[ \mathop{\mathbb{E}}_{a'\sim\pi(\cdot|s')}[\,q_\pi(s', a')\,] \Big]
+= \sum_r p(r\,|\,s,a)\,r + \gamma \sum_{s'} p(s'\,|\,s,a) \sum_{a'} \pi(a'\,|\,s')\, q_\pi(s', a').
+\label{eq:bellman-q}
+\end{equation}
+\]
+
+<p>
+  It bootstraps on state–action pairs instead of states. For a matrix form, let there be \(n\) states and \(m\) actions and stack the action
+  values in the order \((s_1, a_1), \dots, (s_1, a_m), (s_2, a_1), \dots, (s_n, a_m)\). Then
+</p>
+
+\[
+\begin{equation}
+q_\pi = \tilde r + \gamma\, P\, \Pi\, q_\pi,
+\qquad
+q_\pi, \tilde r \in \mathbb{R}^{nm},\quad P \in \mathbb{R}^{nm \times n},\quad \Pi \in \mathbb{R}^{n \times nm},
+\label{eq:bellman-q-matrix}
+\end{equation}
+\]
+
+<p>
+  with \([\tilde r]_{(s,a)} = \sum_r p(r\,|\,s,a)\,r\), \([P]_{(s,a),s'} = p(s'\,|\,s,a)\) and \([\Pi]_{s',(s',a')} = \pi(a'\,|\,s')\), all other
+  entries of \(\Pi\) being zero. Written out, \(P\) has \(n\) blocks of \(m\) rows, one row per pair \((s, a)\) listing where that pair leads,
+  and \(\Pi\) is block diagonal with the row vector \(\pi_{s_i}^\top = [\pi(a_1|s_i), \dots, \pi(a_m|s_i)]\) as its \(i\)th block:
+</p>
+
+\[
+P = \begin{bmatrix}
+p(s_1|s_1,a_1) &amp; \cdots &amp; p(s_n|s_1,a_1) \\
+\vdots &amp; &amp; \vdots \\
+p(s_1|s_1,a_m) &amp; \cdots &amp; p(s_n|s_1,a_m) \\
+\vdots &amp; &amp; \vdots \\
+p(s_1|s_n,a_m) &amp; \cdots &amp; p(s_n|s_n,a_m)
+\end{bmatrix},
+\qquad
+\Pi = \begin{bmatrix}
+\pi_{s_1}^\top &amp; 0 &amp; \cdots &amp; 0 \\
+0 &amp; \pi_{s_2}^\top &amp; \cdots &amp; 0 \\
+\vdots &amp; &amp; \ddots &amp; \vdots \\
+0 &amp; 0 &amp; \cdots &amp; \pi_{s_n}^\top
+\end{bmatrix}.
+\]
+
+<p>To see that \(\eqref{eq:bellman-q-matrix}\) is \(\eqref{eq:bellman-q}\), look at one entry of the product:</p>
+
+\[
+[P\Pi]_{(s,a),(s',a')} = \sum_{s''} [P]_{(s,a),s''}\,[\Pi]_{s'',(s',a')} = p(s'\,|\,s,a)\,\pi(a'\,|\,s'),
+\]
+
+<p>
+  the probability that the pair \((s, a)\) is followed by the pair \((s', a')\). So \(P\Pi\) is the transition matrix of the Markov chain on
+  state–action pairs. It is again nonnegative with rows summing to one, so the argument of Section 4.1 shows that \(I - \gamma P \Pi\) is
+  invertible and \(q_\pi\) is unique.
+</p>
+
+<p>Two things are worth noticing in this form:</p>
+
+<ul>
+  <li>
+    \(\tilde r\) and \(P\) depend only on the model; the policy appears only in \(\Pi\). This separation will matter when we start changing the
+    policy.
+  </li>
+  <li>
+    The two relations of Section 5.1 become \(v_\pi = \Pi\, q_\pi\) and \(q_\pi = \tilde r + \gamma P v_\pi\), and the state-value quantities
+    are \(r_\pi = \Pi \tilde r\) and \(P_\pi = \Pi P\). Plugging one relation into the other recovers either Bellman equation.
+  </li>
+</ul>
+
+<h2 id="recap">6. Recap</h2>
+
+<ul>
+  <li>
+    An MDP has states, actions, rewards, a model \(p(s'|s,a), p(r|s,a)\) and a policy \(\pi(a|s)\). The discounted return is
+    \(G_t = R_{t+1} + \gamma G_{t+1}\), and the state value is \(v_\pi(s) = \mathbb{E}[G_t\,|\,S_t = s]\).
+  </li>
+  <li>
+    The Bellman equation \(v_\pi(s) = \mathbb{E}_{a\sim\pi}\,\mathbb{E}_{r,s'}[\,r + \gamma v_\pi(s')\,]\), or \(v_\pi = r_\pi + \gamma P_\pi
+    v_\pi\), is a linear system in the values of all states. Solving it is policy evaluation.
+  </li>
+  <li>
+    \(I - \gamma P_\pi\) is invertible (Gershgorin), and \((I-\gamma P_\pi)^{-1} = \sum_k \gamma^k P_\pi^k \ge 0\). The solution is
+    \(v_\pi = (I - \gamma P_\pi)^{-1} r_\pi\), or, in practice, the limit of \(v_{k+1} = r_\pi + \gamma P_\pi v_k\), whose error shrinks like
+    \(\gamma^k\).
+  </li>
+  <li>
+    Action values satisfy \(v_\pi(s) = \sum_a \pi(a|s)\,q_\pi(s,a)\) and \(q_\pi(s,a) = \mathbb{E}[r + \gamma v_\pi(s')]\), and have their own
+    Bellman equation \(q_\pi = \tilde r + \gamma P \Pi q_\pi\).
+  </li>
+</ul>
+
+<p>
+  We can now evaluate any given policy. The next post asks the real question: which policy is the best one, and how do we find it?
+</p>
+
+<h2 id="references">References</h2>
+
+<div class="references">
+  <p>
+    [1] Shiyu Zhao. <a href="https://github.com/MathFoundationRL/Book-Mathematical-Foundation-of-Reinforcement-Learning"><em>Mathematical
+    Foundations of Reinforcement Learning</em></a>. Springer Nature Press and Tsinghua University Press, 2025. Chapters 1–2.
+  </p>
+  <p>
+    [2] Richard S. Sutton and Andrew G. Barto. <a href="http://incompleteideas.net/book/the-book-2nd.html"><em>Reinforcement Learning: An
+    Introduction</em></a>, 2nd edition. MIT Press, 2018. Chapter 3.
+  </p>
+  <p>[3] Roger A. Horn and Charles R. Johnson. <em>Matrix Analysis</em>, 2nd edition. Cambridge University Press, 2013. Section 6.1.</p>
+</div>

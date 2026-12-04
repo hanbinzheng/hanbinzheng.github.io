@@ -1,0 +1,25 @@
+{% comment %}
+  Box listing every post of the series that the current post belongs to (page.series),
+  oldest first. The current post is shown in bold without a link.
+{% endcomment %}
+{% assign series = site.data.series[page.series] %}
+{% assign parts = site.posts | where: 'series', page.series | sort: 'date' %}
+{% assign here = 0 %}
+{% for post in parts %}
+  {% if post.url == page.url %}{% assign here = forloop.index %}{% endif %}
+{% endfor %}
+<nav class="series-box" aria-label="Posts in this series">
+  <p class="series-head">
+    Part {{ here }} of {{ parts.size }} in the series <strong>{{ series.title | default: page.series }}</strong>
+    {%- if series.description %}, {{ series.description }}{% endif %}.
+  </p>
+  <ol>
+    {% for post in parts %}
+      {% if post.url == page.url %}
+        <li class="current">{{ post.series_title | default: post.title }} <span class="here">(this post)</span></li>
+      {% else %}
+        <li><a href="{{ post.url | relative_url }}">{{ post.series_title | default: post.title }}</a></li>
+      {% endif %}
+    {% endfor %}
+  </ol>
+</nav>

@@ -1,0 +1,567 @@
+---
+layout: blog-post
+title: "RL Foundations (3): Value Iteration and Policy Iteration"
+date: 2026-01-28 00:00:00 +0800
+description: Value iteration, policy iteration and truncated policy iteration, with proofs that policy iteration improves monotonically and converges at least as fast as value iteration, and that the truncated version converges too.
+tags: [reinforcement-learning, dynamic-programming, value-iteration, policy-iteration]
+series: rl-foundations
+series_title: Value iteration and policy iteration
+---
+
+<blockquote>
+  <p>
+    Notes on Chapter 4 of Shiyu Zhao's <em>Mathematical Foundations of Reinforcement Learning</em> [1]. The last post proved that the Bellman
+    optimality equation has a unique solution; this one turns that into algorithms.
+  </p>
+</blockquote>
+
+<p>
+  This post presents the first algorithms that actually find optimal policies. <strong>Value iteration</strong> is exactly the iteration
+  suggested by the contraction mapping theorem: guess a value, then keep updating it. <strong>Policy iteration</strong> starts from the other
+  end: guess a policy, evaluate it, improve it, and repeat. <strong>Truncated policy iteration</strong> sits between the two and contains both as
+  special cases. All three need the model \(p(r|s,a), p(s'|s,a)\), which is why they are called <strong>dynamic programming</strong> algorithms
+  rather than reinforcement learning algorithms. They are nevertheless the foundation of the model-free methods that start in the next post.
+</p>
+
+<h2 id="value-iteration">1. Value iteration</h2>
+
+<h3 id="the-algorithm">1.1 The algorithm</h3>
+
+<p>Value iteration is the fixed-point iteration for the Bellman optimality equation (BOE):</p>
+
+\[
+v_{k+1} = \max_{\pi}\,(r_\pi + \gamma P_\pi v_k), \qquad k = 0, 1, 2, \dots
+\]
+
+<p>
+  By the last post, \(v_k \to v^*\) from any initial guess \(v_0\), with \(\|v_k - v^*\|_\infty \le \frac{\gamma^k}{1-\gamma}\|v_1 - v_0\|_\infty\).
+  Each iteration splits naturally into two steps.
+</p>
+
+<ol>
+  <li><strong>Policy update:</strong> \(\pi_{k+1} = \arg\max_\pi\,(r_\pi + \gamma P_\pi v_k)\).</li>
+  <li><strong>Value update:</strong> \(v_{k+1} = r_{\pi_{k+1}} + \gamma P_{\pi_{k+1}} v_k\).</li>
+</ol>
+
+<p>
+  Element by element, the policy update maximizes \(\sum_a \pi(a|s)\, q_k(s,a)\) with
+  \(q_k(s,a) = \sum_r p(r|s,a)\,r + \gamma \sum_{s'} p(s'|s,a)\, v_k(s')\), and the solution is the greedy policy
+</p>
+
+\[
+\pi_{k+1}(a\,|\,s) = \begin{cases} 1, &amp; a = a_k^*(s), \\ 0, &amp; a \ne a_k^*(s), \end{cases}
+\qquad a_k^*(s) = \arg\max_a q_k(s,a).
+\]
+
+<p>
+  (If several actions tie, any of them can be picked without affecting convergence.) Plugging the greedy policy into the value update simply
+  gives \(v_{k+1}(s) = \max_a q_k(s,a)\). So one iteration is
+</p>
+
+\[
+v_k(s) \;\longrightarrow\; q_k(s,a) \;\longrightarrow\; \text{greedy } \pi_{k+1}(\cdot|s) \;\longrightarrow\; v_{k+1}(s) = \max_a q_k(s,a).
+\]
+
+<div class="algorithm">
+  <p class="algo-title">Algorithm 1: Value iteration</p>
+  <p>
+    <strong>Requires:</strong> the model \(p(r|s,a)\), \(p(s'|s,a)\) for all \((s,a)\); an initial guess \(v_0\); a small threshold
+    \(\varepsilon\).<br>
+    <strong>Goal:</strong> solve the BOE, i.e. find \(v^*\) and an optimal policy.
+  </p>
+  <p>While \(\|v_k - v_{k-1}\|_\infty \ge \varepsilon\), for the \(k\)th iteration:</p>
+  <ul>
+    <li>For every state \(s \in \mathcal{S}\):
+      <ul>
+        <li>for every action \(a \in \mathcal{A}(s)\): \(q_k(s,a) = \sum_r p(r|s,a)\,r + \gamma \sum_{s'} p(s'|s,a)\, v_k(s')\)</li>
+        <li>\(a_k^*(s) = \arg\max_a q_k(s,a)\)</li>
+        <li>policy update: \(\pi_{k+1}(a|s) = 1\) if \(a = a_k^*(s)\), and \(0\) otherwise</li>
+        <li>value update: \(v_{k+1}(s) = \max_a q_k(s,a)\)</li>
+      </ul>
+    </li>
+  </ul>
+</div>
+
+<p>
+  One point is easy to get wrong: <strong>\(v_k\) is not a state value.</strong> It converges to the optimal state value, but along the way it
+  need not satisfy the Bellman equation of any policy; in general neither \(v_k = r_{\pi_{k+1}} + \gamma P_{\pi_{k+1}} v_k\) nor
+  \(v_k = r_{\pi_k} + \gamma P_{\pi_k} v_k\) holds. It is just an intermediate vector of a numerical method for the BOE, and likewise \(q_k\) is
+  not an action value.
+</p>
+
+<h3 id="example">1.2 An example</h3>
+
+<p>
+  Take the \(2\times 2\) grid from before: \(s_2\) is forbidden, \(s_4\) is the target, \(r_{\text{boundary}} = r_{\text{forbidden}} = -1\),
+  \(r_{\text{target}} = 1\), \(\gamma = 0.9\). Reading the transitions off the grid gives the q-table as a function of \(v\):
+</p>
+
+<table>
+  <thead>
+    <tr><th>\(q(s,a)\)</th><th>\(a_1\) (up)</th><th>\(a_2\) (right)</th><th>\(a_3\) (down)</th><th>\(a_4\) (left)</th><th>\(a_5\) (stay)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>\(s_1\)</td><td>\(-1 + \gamma v(s_1)\)</td><td>\(-1 + \gamma v(s_2)\)</td><td>\(0 + \gamma v(s_3)\)</td><td>\(-1 + \gamma v(s_1)\)</td><td>\(0 + \gamma v(s_1)\)</td></tr>
+    <tr><td>\(s_2\)</td><td>\(-1 + \gamma v(s_2)\)</td><td>\(-1 + \gamma v(s_2)\)</td><td>\(1 + \gamma v(s_4)\)</td><td>\(0 + \gamma v(s_1)\)</td><td>\(-1 + \gamma v(s_2)\)</td></tr>
+    <tr><td>\(s_3\)</td><td>\(0 + \gamma v(s_1)\)</td><td>\(1 + \gamma v(s_4)\)</td><td>\(-1 + \gamma v(s_3)\)</td><td>\(-1 + \gamma v(s_3)\)</td><td>\(0 + \gamma v(s_3)\)</td></tr>
+    <tr><td>\(s_4\)</td><td>\(-1 + \gamma v(s_2)\)</td><td>\(-1 + \gamma v(s_4)\)</td><td>\(-1 + \gamma v(s_4)\)</td><td>\(0 + \gamma v(s_3)\)</td><td>\(1 + \gamma v(s_4)\)</td></tr>
+  </tbody>
+</table>
+
+<p><strong>\(k = 0\).</strong> Start from \(v_0 = (0, 0, 0, 0)\). The q-table becomes</p>
+
+<table>
+  <thead>
+    <tr><th>\(q_0(s,a)\)</th><th>\(a_1\)</th><th>\(a_2\)</th><th>\(a_3\)</th><th>\(a_4\)</th><th>\(a_5\)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>\(s_1\)</td><td>\(-1\)</td><td>\(-1\)</td><td>\(\mathbf{0}\)</td><td>\(-1\)</td><td>\(\mathbf{0}\)</td></tr>
+    <tr><td>\(s_2\)</td><td>\(-1\)</td><td>\(-1\)</td><td>\(\mathbf{1}\)</td><td>\(0\)</td><td>\(-1\)</td></tr>
+    <tr><td>\(s_3\)</td><td>\(0\)</td><td>\(\mathbf{1}\)</td><td>\(-1\)</td><td>\(-1\)</td><td>\(0\)</td></tr>
+    <tr><td>\(s_4\)</td><td>\(-1\)</td><td>\(-1\)</td><td>\(-1\)</td><td>\(0\)</td><td>\(\mathbf{1}\)</td></tr>
+  </tbody>
+</table>
+
+<p>
+  The greedy policy \(\pi_1\) takes \(a_5\) at \(s_1\) (tied with \(a_3\); we pick \(a_5\)), \(a_3\) at \(s_2\), \(a_2\) at \(s_3\) and \(a_5\)
+  at \(s_4\), and the new values are the row maxima, \(v_1 = (0, 1, 1, 1)\). The policy is not yet optimal, since it stays still at \(s_1\).
+</p>
+
+<p><strong>\(k = 1\).</strong> With \(v_1\):</p>
+
+<table>
+  <thead>
+    <tr><th>\(q_1(s,a)\)</th><th>\(a_1\)</th><th>\(a_2\)</th><th>\(a_3\)</th><th>\(a_4\)</th><th>\(a_5\)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>\(s_1\)</td><td>\(-1\)</td><td>\(-0.1\)</td><td>\(\mathbf{0.9}\)</td><td>\(-1\)</td><td>\(0\)</td></tr>
+    <tr><td>\(s_2\)</td><td>\(-0.1\)</td><td>\(-0.1\)</td><td>\(\mathbf{1.9}\)</td><td>\(0\)</td><td>\(-0.1\)</td></tr>
+    <tr><td>\(s_3\)</td><td>\(0\)</td><td>\(\mathbf{1.9}\)</td><td>\(-0.1\)</td><td>\(-0.1\)</td><td>\(0.9\)</td></tr>
+    <tr><td>\(s_4\)</td><td>\(-0.1\)</td><td>\(-0.1\)</td><td>\(-0.1\)</td><td>\(0.9\)</td><td>\(\mathbf{1.9}\)</td></tr>
+  </tbody>
+</table>
+
+<p>
+  Now \(\pi_2\) goes down at \(s_1\), and \(v_2 = (0.9, 1.9, 1.9, 1.9)\). The policy \(\pi_2\) is already optimal, although \(v_k\) keeps
+  changing (it converges to \(v^* = (9, 10, 10, 10)\)). In larger problems, more iterations are needed, and we stop when
+  \(\|v_{k+1} - v_k\|\) falls below the threshold.
+</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 540 178" width="560" role="img" aria-label="Value iteration on a two by two grid" xmlns="http://www.w3.org/2000/svg">
+<rect class="c2" x="86" y="14" width="66" height="66" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="86" y="80" width="66" height="66" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="20" y1="14" x2="152" y2="14" stroke="currentColor" stroke-width="1"/><line x1="20" y1="80" x2="152" y2="80" stroke="currentColor" stroke-width="1"/><line x1="20" y1="146" x2="152" y2="146" stroke="currentColor" stroke-width="1"/><line x1="20" y1="14" x2="20" y2="146" stroke="currentColor" stroke-width="1"/><line x1="86" y1="14" x2="86" y2="146" stroke="currentColor" stroke-width="1"/><line x1="152" y1="14" x2="152" y2="146" stroke="currentColor" stroke-width="1"/></g><text x="86" y="168" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(a) the grid</text><g class="muted"><text x="33" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">1</tspan></text></g><g class="muted"><text x="99" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">2</tspan></text></g><g class="muted"><text x="33" y="97" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">3</tspan></text></g><g class="muted"><text x="99" y="97" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">4</tspan></text></g><rect class="c2" x="266" y="14" width="66" height="66" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="266" y="80" width="66" height="66" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="200" y1="14" x2="332" y2="14" stroke="currentColor" stroke-width="1"/><line x1="200" y1="80" x2="332" y2="80" stroke="currentColor" stroke-width="1"/><line x1="200" y1="146" x2="332" y2="146" stroke="currentColor" stroke-width="1"/><line x1="200" y1="14" x2="200" y2="146" stroke="currentColor" stroke-width="1"/><line x1="266" y1="14" x2="266" y2="146" stroke="currentColor" stroke-width="1"/><line x1="332" y1="14" x2="332" y2="146" stroke="currentColor" stroke-width="1"/></g><g class="c3"><circle cx="233" cy="47" r="7.9" fill="none" stroke="currentColor" stroke-width="1.6"/><g><line x1="299" y1="44" x2="299" y2="61.6" stroke="currentColor" stroke-width="1.8"/><polygon points="299,66.8 296.3,60.3 301.7,60.3" fill="currentColor"/></g><g><line x1="230" y1="113" x2="247.6" y2="113" stroke="currentColor" stroke-width="1.8"/><polygon points="252.8,113 246.3,115.7 246.3,110.3" fill="currentColor"/></g><circle cx="299" cy="113" r="7.9" fill="none" stroke="currentColor" stroke-width="1.6"/></g><text x="266" y="168" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(b) π₁</text><g class="muted"><text x="213" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">1</tspan></text></g><g class="muted"><text x="279" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">2</tspan></text></g><g class="muted"><text x="213" y="97" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">3</tspan></text></g><g class="muted"><text x="279" y="97" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">4</tspan></text></g><rect class="c2" x="446" y="14" width="66" height="66" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="446" y="80" width="66" height="66" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="380" y1="14" x2="512" y2="14" stroke="currentColor" stroke-width="1"/><line x1="380" y1="80" x2="512" y2="80" stroke="currentColor" stroke-width="1"/><line x1="380" y1="146" x2="512" y2="146" stroke="currentColor" stroke-width="1"/><line x1="380" y1="14" x2="380" y2="146" stroke="currentColor" stroke-width="1"/><line x1="446" y1="14" x2="446" y2="146" stroke="currentColor" stroke-width="1"/><line x1="512" y1="14" x2="512" y2="146" stroke="currentColor" stroke-width="1"/></g><g class="c3"><g><line x1="413" y1="44" x2="413" y2="61.6" stroke="currentColor" stroke-width="1.8"/><polygon points="413,66.8 410.3,60.3 415.7,60.3" fill="currentColor"/></g><g><line x1="479" y1="44" x2="479" y2="61.6" stroke="currentColor" stroke-width="1.8"/><polygon points="479,66.8 476.3,60.3 481.7,60.3" fill="currentColor"/></g><g><line x1="410" y1="113" x2="427.6" y2="113" stroke="currentColor" stroke-width="1.8"/><polygon points="432.8,113 426.3,115.7 426.3,110.3" fill="currentColor"/></g><circle cx="479" cy="113" r="7.9" fill="none" stroke="currentColor" stroke-width="1.6"/></g><text x="446" y="168" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(c) π₂</text><g class="muted"><text x="393" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">1</tspan></text></g><g class="muted"><text x="459" y="31" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">2</tspan></text></g><g class="muted"><text x="393" y="97" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">3</tspan></text></g><g class="muted"><text x="459" y="97" text-anchor="middle" font-size="12" fill="currentColor">s<tspan dy="4" font-size="9">4</tspan></text></g></svg>
+  <figcaption>Figure 1. Value iteration on the \(2\times 2\) grid: the policies \(\pi_1\) and \(\pi_2\) after the first two iterations.</figcaption>
+</figure>
+
+<h2 id="policy-iteration">2. Policy iteration</h2>
+
+<h3 id="the-idea">2.1 The idea</h3>
+
+<p>
+  Policy iteration does not solve the BOE directly, but it is closely related to value iteration, and its idea is everywhere in reinforcement
+  learning. Start from any policy \(\pi_0\) and, for \(k = 0, 1, 2, \dots\), repeat two steps:
+</p>
+
+<ol>
+  <li>
+    <strong>Policy evaluation:</strong> compute the state value of the current policy by solving its Bellman equation,
+    \(v_{\pi_k} = r_{\pi_k} + \gamma P_{\pi_k} v_{\pi_k}\).
+  </li>
+  <li><strong>Policy improvement:</strong> \(\pi_{k+1} = \arg\max_\pi\,(r_\pi + \gamma P_\pi v_{\pi_k})\).</li>
+</ol>
+
+<p>
+  In contrast with value iteration, the value used for the improvement is now a genuine state value, \(v_{\pi_k}\). Three questions need
+  answers: how to do the evaluation, why the new policy is better, and why the whole process ends at an optimal policy.
+</p>
+
+<h3 id="policy-evaluation">2.2 How to evaluate the policy</h3>
+
+<p>This is the problem solved in the first post. There are two ways:</p>
+
+<ul>
+  <li>the closed form \(v_{\pi_k} = (I - \gamma P_{\pi_k})^{-1} r_{\pi_k}\), useful in theory but expensive;</li>
+  <li>
+    the iteration \(v^{(j+1)}_{\pi_k} = r_{\pi_k} + \gamma P_{\pi_k} v^{(j)}_{\pi_k}\), \(j = 0, 1, 2, \dots\), which converges to \(v_{\pi_k}\)
+    from any \(v^{(0)}_{\pi_k}\) as \(j \to \infty\).
+  </li>
+</ul>
+
+<p>
+  So policy iteration has another iterative algorithm nested inside it. In theory the inner loop needs infinitely many steps; in practice we stop
+  it when \(\|v^{(j+1)}_{\pi_k} - v^{(j)}_{\pi_k}\|\) is small, or after a fixed number of steps. Whether stopping early is harmful is exactly
+  the question that truncated policy iteration answers in Section 3.
+</p>
+
+<h3 id="policy-improvement">2.3 Why the new policy is better</h3>
+
+<div class="theorem">
+  <p class="thm-title">Lemma (policy improvement)</p>
+  <p>If \(\pi_{k+1} = \arg\max_\pi\,(r_\pi + \gamma P_\pi v_{\pi_k})\), then \(v_{\pi_{k+1}} \ge v_{\pi_k}\).</p>
+</div>
+
+<p>
+  <em>Proof.</em> Both are state values, so both satisfy Bellman equations:
+  \(v_{\pi_{k+1}} = r_{\pi_{k+1}} + \gamma P_{\pi_{k+1}} v_{\pi_{k+1}}\) and \(v_{\pi_k} = r_{\pi_k} + \gamma P_{\pi_k} v_{\pi_k}\). Because
+  \(\pi_{k+1}\) maximizes \(r_\pi + \gamma P_\pi v_{\pi_k}\), it does at least as well as \(\pi_k\) itself:
+</p>
+
+\[
+v_{\pi_k} = r_{\pi_k} + \gamma P_{\pi_k} v_{\pi_k} \;\le\; r_{\pi_{k+1}} + \gamma P_{\pi_{k+1}} v_{\pi_k} .
+\]
+
+<p>Subtract this from the Bellman equation of \(\pi_{k+1}\); the reward terms cancel:</p>
+
+\[
+v_{\pi_{k+1}} - v_{\pi_k} \;\ge\; (r_{\pi_{k+1}} + \gamma P_{\pi_{k+1}} v_{\pi_{k+1}}) - (r_{\pi_{k+1}} + \gamma P_{\pi_{k+1}} v_{\pi_k})
+= \gamma P_{\pi_{k+1}}\,(v_{\pi_{k+1}} - v_{\pi_k}).
+\]
+
+<p>
+  So \((I - \gamma P_{\pi_{k+1}})(v_{\pi_{k+1}} - v_{\pi_k}) \ge 0\). Multiplying by \((I - \gamma P_{\pi_{k+1}})^{-1}\), which is a nonnegative
+  matrix (first post), preserves the inequality: \(v_{\pi_{k+1}} - v_{\pi_k} \ge 0\). \(\square\)
+</p>
+
+<p>
+  (Equivalently, iterate the inequality as in the optimality proof of the last post:
+  \(v_{\pi_{k+1}} - v_{\pi_k} \ge \gamma^n P_{\pi_{k+1}}^n (v_{\pi_{k+1}} - v_{\pi_k}) \to 0\).) Policy improvement is the same trick we used at
+  \(s_1\) in the motivating example of the last post, now applied at all states at once, and now proven to work.
+</p>
+
+<h3 id="convergence-of-policy-iteration">2.4 Why it converges to an optimal policy</h3>
+
+<p>
+  Policy iteration produces two sequences, policies \(\pi_0, \pi_1, \dots\) and their values \(v_{\pi_0}, v_{\pi_1}, \dots\). By the lemma and
+  the optimality of \(v^*\),
+</p>
+
+\[
+v_{\pi_0} \le v_{\pi_1} \le v_{\pi_2} \le \cdots \le v^* .
+\]
+
+<p>
+  A nondecreasing sequence bounded from above converges, so \(v_{\pi_k}\) converges to <em>something</em>. But why to \(v^*\)? The idea is to
+  compare policy iteration with value iteration started from the same point and show that policy iteration is never behind.
+</p>
+
+<div class="theorem">
+  <p class="thm-title">Theorem (convergence of policy iteration)</p>
+  <p>
+    Let \(\{v_k\}\) be the value-iteration sequence \(v_{k+1} = \max_\pi(r_\pi + \gamma P_\pi v_k)\) started from \(v_0 = v_{\pi_0}\). Then
+    \(v_k \le v_{\pi_k} \le v^*\) for all \(k\). Since \(v_k \to v^*\), also \(v_{\pi_k} \to v^*\), and \(\pi_k\) becomes an optimal policy.
+  </p>
+</div>
+
+<p>
+  <em>Proof</em> by induction. For \(k = 0\), \(v_{\pi_0} = v_0\). Assume \(v_{\pi_k} \ge v_k\). Let
+  \(\pi' = \arg\max_\pi(r_\pi + \gamma P_\pi v_k)\) be the policy that value iteration uses, so that \(v_{k+1} = r_{\pi'} + \gamma P_{\pi'} v_k\).
+  Then
+</p>
+
+\[
+\begin{aligned}
+v_{\pi_{k+1}} &amp;= r_{\pi_{k+1}} + \gamma P_{\pi_{k+1}} v_{\pi_{k+1}} \\
+&amp;\ge r_{\pi_{k+1}} + \gamma P_{\pi_{k+1}} v_{\pi_k} &amp;&amp; (v_{\pi_{k+1}} \ge v_{\pi_k} \text{ by the lemma, and } P_{\pi_{k+1}} \ge 0) \\
+&amp;\ge r_{\pi'} + \gamma P_{\pi'} v_{\pi_k} &amp;&amp; (\pi_{k+1} \text{ maximizes } r_\pi + \gamma P_\pi v_{\pi_k}),
+\end{aligned}
+\]
+
+<p>and therefore</p>
+
+\[
+v_{\pi_{k+1}} - v_{k+1} \;\ge\; (r_{\pi'} + \gamma P_{\pi'} v_{\pi_k}) - (r_{\pi'} + \gamma P_{\pi'} v_k) = \gamma P_{\pi'}(v_{\pi_k} - v_k) \;\ge\; 0,
+\]
+
+<p>using the induction hypothesis and \(P_{\pi'} \ge 0\). This completes the induction. \(\square\)</p>
+
+<p>The proof says more than convergence. Since \(v_k \le v_{\pi_k} \le v^*\),</p>
+
+\[
+\|v^* - v_{\pi_k}\|_\infty \le \|v^* - v_k\|_\infty \le \gamma^k \|v^* - v_0\|_\infty,
+\]
+
+<p>
+  so from the same starting point, policy iteration is at least as close to the optimum as value iteration after every iteration. And in a
+  finite MDP it even stops after finitely many iterations: if an improvement step does not increase the value
+  (\(v_{\pi_{k+1}} = v_{\pi_k}\)), then \(v_{\pi_k} = r_{\pi_{k+1}} + \gamma P_{\pi_{k+1}} v_{\pi_k} = \max_\pi(r_\pi + \gamma P_\pi v_{\pi_k})\)
+  solves the BOE, so \(v_{\pi_k} = v^*\). Until then the value strictly increases, so no deterministic policy is visited twice, and there are only
+  finitely many of them.
+</p>
+
+<h3 id="implementation">2.5 Implementation and an example</h3>
+
+<p>
+  The improvement step is again greedy in the action values of the current policy,
+  \(q_{\pi_k}(s,a) = \sum_r p(r|s,a)\,r + \gamma\sum_{s'} p(s'|s,a)\,v_{\pi_k}(s')\).
+</p>
+
+<div class="algorithm">
+  <p class="algo-title">Algorithm 2: Policy iteration</p>
+  <p>
+    <strong>Requires:</strong> the model \(p(r|s,a)\), \(p(s'|s,a)\) for all \((s,a)\); an initial policy \(\pi_0\).<br>
+    <strong>Goal:</strong> find the optimal state value and an optimal policy.
+  </p>
+  <p>While \(v_{\pi_k}\) has not converged, for the \(k\)th iteration:</p>
+  <ul>
+    <li>
+      <strong>Policy evaluation:</strong> from an initial guess \(v^{(0)}_{\pi_k}\), repeat until convergence, for every \(s\):
+      \(v^{(j+1)}_{\pi_k}(s) = \sum_a \pi_k(a|s)\big[\sum_r p(r|s,a)\,r + \gamma\sum_{s'} p(s'|s,a)\, v^{(j)}_{\pi_k}(s')\big]\).
+    </li>
+    <li><strong>Policy improvement:</strong> for every state \(s\):
+      <ul>
+        <li>for every action \(a\): \(q_{\pi_k}(s,a) = \sum_r p(r|s,a)\,r + \gamma\sum_{s'} p(s'|s,a)\, v_{\pi_k}(s')\)</li>
+        <li>\(a_k^*(s) = \arg\max_a q_{\pi_k}(s,a)\); \(\pi_{k+1}(a|s) = 1\) if \(a = a_k^*(s)\), and \(0\) otherwise</li>
+      </ul>
+    </li>
+  </ul>
+</div>
+
+<p>
+  Notice what the state value is really used for. It is only an intermediate quantity: we compute \(v_{\pi_k}\) in order to compute
+  \(q_{\pi_k}\), and we compute \(q_{\pi_k}\) in order to update the policy. What actually matters is the policy update. This observation is the
+  key to the model-free methods of the next post.
+</p>
+
+<p>
+  Figure 2 runs policy iteration on the \(5\times 5\) grid world with \(r_{\text{forbidden}} = -10\), starting from the poor policy "always stay".
+  Under \(\pi_0\), a free cell is worth \(0\), a forbidden cell \(-10/(1-\gamma) = -100\), and only the target is worth \(10\).
+</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 580 612" width="620" role="img" aria-label="Policy iteration on the five by five grid world" xmlns="http://www.w3.org/2000/svg">
+<rect class="c2" x="72" y="72" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="122" y="72" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="122" y="122" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="72" y="172" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="172" y="172" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="72" y="222" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="122" y="172" width="50" height="50" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="22" y1="22" x2="272" y2="22" stroke="currentColor" stroke-width="1"/><line x1="22" y1="72" x2="272" y2="72" stroke="currentColor" stroke-width="1"/><line x1="22" y1="122" x2="272" y2="122" stroke="currentColor" stroke-width="1"/><line x1="22" y1="172" x2="272" y2="172" stroke="currentColor" stroke-width="1"/><line x1="22" y1="222" x2="272" y2="222" stroke="currentColor" stroke-width="1"/><line x1="22" y1="272" x2="272" y2="272" stroke="currentColor" stroke-width="1"/><line x1="22" y1="22" x2="22" y2="272" stroke="currentColor" stroke-width="1"/><line x1="72" y1="22" x2="72" y2="272" stroke="currentColor" stroke-width="1"/><line x1="122" y1="22" x2="122" y2="272" stroke="currentColor" stroke-width="1"/><line x1="172" y1="22" x2="172" y2="272" stroke="currentColor" stroke-width="1"/><line x1="222" y1="22" x2="222" y2="272" stroke="currentColor" stroke-width="1"/><line x1="272" y1="22" x2="272" y2="272" stroke="currentColor" stroke-width="1"/></g><g class="muted"><text x="47" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="97" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="147" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="197" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="247" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text><text x="14" y="51" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="14" y="101" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="14" y="151" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="14" y="201" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="14" y="251" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text></g><g class="c3"><circle cx="47" cy="42" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="97" cy="42" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="147" cy="42" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="197" cy="42" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="247" cy="42" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="47" cy="92" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="97" cy="92" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="147" cy="92" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="197" cy="92" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="247" cy="92" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="47" cy="142" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="97" cy="142" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="147" cy="142" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="197" cy="142" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="247" cy="142" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="47" cy="192" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="97" cy="192" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="147" cy="192" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="197" cy="192" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="247" cy="192" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="47" cy="242" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="97" cy="242" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="147" cy="242" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="197" cy="242" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="247" cy="242" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></g><text x="47" y="65" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="97" y="65" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="147" y="65" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="197" y="65" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="247" y="65" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="47" y="115" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="97" y="115" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">−100.0</text><text x="147" y="115" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">−100.0</text><text x="197" y="115" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="247" y="115" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="47" y="165" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="97" y="165" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="147" y="165" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">−100.0</text><text x="197" y="165" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="247" y="165" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="47" y="215" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="97" y="215" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">−100.0</text><text x="147" y="215" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="197" y="215" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">−100.0</text><text x="247" y="215" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="47" y="265" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="97" y="265" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">−100.0</text><text x="147" y="265" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="197" y="265" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="247" y="265" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="147" y="294" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(a) π<tspan dy="4" font-size="9">0</tspan><tspan dy="-4"> and its state values</tspan></text><rect class="c2" x="372" y="72" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="422" y="72" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="422" y="122" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="372" y="172" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="472" y="172" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="372" y="222" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="422" y="172" width="50" height="50" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="322" y1="22" x2="572" y2="22" stroke="currentColor" stroke-width="1"/><line x1="322" y1="72" x2="572" y2="72" stroke="currentColor" stroke-width="1"/><line x1="322" y1="122" x2="572" y2="122" stroke="currentColor" stroke-width="1"/><line x1="322" y1="172" x2="572" y2="172" stroke="currentColor" stroke-width="1"/><line x1="322" y1="222" x2="572" y2="222" stroke="currentColor" stroke-width="1"/><line x1="322" y1="272" x2="572" y2="272" stroke="currentColor" stroke-width="1"/><line x1="322" y1="22" x2="322" y2="272" stroke="currentColor" stroke-width="1"/><line x1="372" y1="22" x2="372" y2="272" stroke="currentColor" stroke-width="1"/><line x1="422" y1="22" x2="422" y2="272" stroke="currentColor" stroke-width="1"/><line x1="472" y1="22" x2="472" y2="272" stroke="currentColor" stroke-width="1"/><line x1="522" y1="22" x2="522" y2="272" stroke="currentColor" stroke-width="1"/><line x1="572" y1="22" x2="572" y2="272" stroke="currentColor" stroke-width="1"/></g><g class="muted"><text x="347" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="397" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="447" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="497" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="547" y="16" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text><text x="314" y="51" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="314" y="101" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="314" y="151" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="314" y="201" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="314" y="251" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text></g><g class="c3"><g><line x1="345.1" y1="42" x2="354.3" y2="42" stroke="currentColor" stroke-width="1.8"/><polygon points="359.5,42 353,44.7 353,39.3" fill="currentColor"/></g><g><line x1="395.1" y1="42" x2="404.3" y2="42" stroke="currentColor" stroke-width="1.8"/><polygon points="409.5,42 403,44.7 403,39.3" fill="currentColor"/></g><g><line x1="445.1" y1="42" x2="454.3" y2="42" stroke="currentColor" stroke-width="1.8"/><polygon points="459.5,42 453,44.7 453,39.3" fill="currentColor"/></g><g><line x1="495.1" y1="42" x2="504.3" y2="42" stroke="currentColor" stroke-width="1.8"/><polygon points="509.5,42 503,44.7 503,39.3" fill="currentColor"/></g><g><line x1="547" y1="40.1" x2="547" y2="49.3" stroke="currentColor" stroke-width="1.8"/><polygon points="547,54.5 544.3,48 549.7,48" fill="currentColor"/></g><g><line x1="347" y1="93.9" x2="347" y2="84.7" stroke="currentColor" stroke-width="1.8"/><polygon points="347,79.5 349.7,86 344.3,86" fill="currentColor"/></g><g><line x1="397" y1="93.9" x2="397" y2="84.7" stroke="currentColor" stroke-width="1.8"/><polygon points="397,79.5 399.7,86 394.3,86" fill="currentColor"/></g><g><line x1="447" y1="93.9" x2="447" y2="84.7" stroke="currentColor" stroke-width="1.8"/><polygon points="447,79.5 449.7,86 444.3,86" fill="currentColor"/></g><g><line x1="497" y1="93.9" x2="497" y2="84.7" stroke="currentColor" stroke-width="1.8"/><polygon points="497,79.5 499.7,86 494.3,86" fill="currentColor"/></g><g><line x1="547" y1="93.9" x2="547" y2="84.7" stroke="currentColor" stroke-width="1.8"/><polygon points="547,79.5 549.7,86 544.3,86" fill="currentColor"/></g><g><line x1="347" y1="143.9" x2="347" y2="134.7" stroke="currentColor" stroke-width="1.8"/><polygon points="347,129.5 349.7,136 344.3,136" fill="currentColor"/></g><g><line x1="398.9" y1="142" x2="389.7" y2="142" stroke="currentColor" stroke-width="1.8"/><polygon points="384.5,142 391,139.3 391,144.7" fill="currentColor"/></g><g><line x1="447" y1="140.1" x2="447" y2="149.3" stroke="currentColor" stroke-width="1.8"/><polygon points="447,154.5 444.3,148 449.7,148" fill="currentColor"/></g><g><line x1="497" y1="143.9" x2="497" y2="134.7" stroke="currentColor" stroke-width="1.8"/><polygon points="497,129.5 499.7,136 494.3,136" fill="currentColor"/></g><g><line x1="547" y1="143.9" x2="547" y2="134.7" stroke="currentColor" stroke-width="1.8"/><polygon points="547,129.5 549.7,136 544.3,136" fill="currentColor"/></g><g><line x1="347" y1="193.9" x2="347" y2="184.7" stroke="currentColor" stroke-width="1.8"/><polygon points="347,179.5 349.7,186 344.3,186" fill="currentColor"/></g><g><line x1="395.1" y1="192" x2="404.3" y2="192" stroke="currentColor" stroke-width="1.8"/><polygon points="409.5,192 403,194.7 403,189.3" fill="currentColor"/></g><circle cx="447" cy="192" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><g><line x1="498.9" y1="192" x2="489.7" y2="192" stroke="currentColor" stroke-width="1.8"/><polygon points="484.5,192 491,189.3 491,194.7" fill="currentColor"/></g><g><line x1="547" y1="193.9" x2="547" y2="184.7" stroke="currentColor" stroke-width="1.8"/><polygon points="547,179.5 549.7,186 544.3,186" fill="currentColor"/></g><g><line x1="347" y1="243.9" x2="347" y2="234.7" stroke="currentColor" stroke-width="1.8"/><polygon points="347,229.5 349.7,236 344.3,236" fill="currentColor"/></g><g><line x1="395.1" y1="242" x2="404.3" y2="242" stroke="currentColor" stroke-width="1.8"/><polygon points="409.5,242 403,244.7 403,239.3" fill="currentColor"/></g><g><line x1="447" y1="243.9" x2="447" y2="234.7" stroke="currentColor" stroke-width="1.8"/><polygon points="447,229.5 449.7,236 444.3,236" fill="currentColor"/></g><g><line x1="495.1" y1="242" x2="504.3" y2="242" stroke="currentColor" stroke-width="1.8"/><polygon points="509.5,242 503,244.7 503,239.3" fill="currentColor"/></g><g><line x1="547" y1="243.9" x2="547" y2="234.7" stroke="currentColor" stroke-width="1.8"/><polygon points="547,229.5 549.7,236 544.3,236" fill="currentColor"/></g></g><text x="347" y="65" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="397" y="65" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="447" y="65" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="497" y="65" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="547" y="65" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="347" y="115" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="397" y="115" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="447" y="115" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="497" y="115" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="547" y="115" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="347" y="165" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="397" y="165" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="447" y="165" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="497" y="165" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="547" y="165" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="347" y="215" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="397" y="215" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="447" y="215" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="497" y="215" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="547" y="215" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="347" y="265" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="397" y="265" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">9.0</text><text x="447" y="265" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="497" y="265" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="547" y="265" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="447" y="294" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(b) π<tspan dy="4" font-size="9">1</tspan><tspan dy="-4"> and its state values</tspan></text><rect class="c2" x="72" y="374" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="122" y="374" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="122" y="424" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="72" y="474" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="172" y="474" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="72" y="524" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="122" y="474" width="50" height="50" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="22" y1="324" x2="272" y2="324" stroke="currentColor" stroke-width="1"/><line x1="22" y1="374" x2="272" y2="374" stroke="currentColor" stroke-width="1"/><line x1="22" y1="424" x2="272" y2="424" stroke="currentColor" stroke-width="1"/><line x1="22" y1="474" x2="272" y2="474" stroke="currentColor" stroke-width="1"/><line x1="22" y1="524" x2="272" y2="524" stroke="currentColor" stroke-width="1"/><line x1="22" y1="574" x2="272" y2="574" stroke="currentColor" stroke-width="1"/><line x1="22" y1="324" x2="22" y2="574" stroke="currentColor" stroke-width="1"/><line x1="72" y1="324" x2="72" y2="574" stroke="currentColor" stroke-width="1"/><line x1="122" y1="324" x2="122" y2="574" stroke="currentColor" stroke-width="1"/><line x1="172" y1="324" x2="172" y2="574" stroke="currentColor" stroke-width="1"/><line x1="222" y1="324" x2="222" y2="574" stroke="currentColor" stroke-width="1"/><line x1="272" y1="324" x2="272" y2="574" stroke="currentColor" stroke-width="1"/></g><g class="muted"><text x="47" y="318" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="97" y="318" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="147" y="318" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="197" y="318" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="247" y="318" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text><text x="14" y="353" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="14" y="403" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="14" y="453" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="14" y="503" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="14" y="553" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text></g><g class="c3"><g><line x1="45.1" y1="344" x2="54.3" y2="344" stroke="currentColor" stroke-width="1.8"/><polygon points="59.5,344 53,346.7 53,341.3" fill="currentColor"/></g><g><line x1="95.1" y1="344" x2="104.3" y2="344" stroke="currentColor" stroke-width="1.8"/><polygon points="109.5,344 103,346.7 103,341.3" fill="currentColor"/></g><g><line x1="145.1" y1="344" x2="154.3" y2="344" stroke="currentColor" stroke-width="1.8"/><polygon points="159.5,344 153,346.7 153,341.3" fill="currentColor"/></g><g><line x1="195.1" y1="344" x2="204.3" y2="344" stroke="currentColor" stroke-width="1.8"/><polygon points="209.5,344 203,346.7 203,341.3" fill="currentColor"/></g><g><line x1="247" y1="342.1" x2="247" y2="351.3" stroke="currentColor" stroke-width="1.8"/><polygon points="247,356.5 244.3,350 249.7,350" fill="currentColor"/></g><g><line x1="47" y1="395.9" x2="47" y2="386.7" stroke="currentColor" stroke-width="1.8"/><polygon points="47,381.5 49.7,388 44.3,388" fill="currentColor"/></g><g><line x1="97" y1="395.9" x2="97" y2="386.7" stroke="currentColor" stroke-width="1.8"/><polygon points="97,381.5 99.7,388 94.3,388" fill="currentColor"/></g><g><line x1="147" y1="395.9" x2="147" y2="386.7" stroke="currentColor" stroke-width="1.8"/><polygon points="147,381.5 149.7,388 144.3,388" fill="currentColor"/></g><g><line x1="197" y1="395.9" x2="197" y2="386.7" stroke="currentColor" stroke-width="1.8"/><polygon points="197,381.5 199.7,388 194.3,388" fill="currentColor"/></g><g><line x1="247" y1="395.9" x2="247" y2="386.7" stroke="currentColor" stroke-width="1.8"/><polygon points="247,381.5 249.7,388 244.3,388" fill="currentColor"/></g><g><line x1="47" y1="445.9" x2="47" y2="436.7" stroke="currentColor" stroke-width="1.8"/><polygon points="47,431.5 49.7,438 44.3,438" fill="currentColor"/></g><g><line x1="98.9" y1="444" x2="89.7" y2="444" stroke="currentColor" stroke-width="1.8"/><polygon points="84.5,444 91,441.3 91,446.7" fill="currentColor"/></g><g><line x1="147" y1="442.1" x2="147" y2="451.3" stroke="currentColor" stroke-width="1.8"/><polygon points="147,456.5 144.3,450 149.7,450" fill="currentColor"/></g><g><line x1="197" y1="445.9" x2="197" y2="436.7" stroke="currentColor" stroke-width="1.8"/><polygon points="197,431.5 199.7,438 194.3,438" fill="currentColor"/></g><g><line x1="247" y1="445.9" x2="247" y2="436.7" stroke="currentColor" stroke-width="1.8"/><polygon points="247,431.5 249.7,438 244.3,438" fill="currentColor"/></g><g><line x1="47" y1="495.9" x2="47" y2="486.7" stroke="currentColor" stroke-width="1.8"/><polygon points="47,481.5 49.7,488 44.3,488" fill="currentColor"/></g><g><line x1="95.1" y1="494" x2="104.3" y2="494" stroke="currentColor" stroke-width="1.8"/><polygon points="109.5,494 103,496.7 103,491.3" fill="currentColor"/></g><circle cx="147" cy="494" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><g><line x1="198.9" y1="494" x2="189.7" y2="494" stroke="currentColor" stroke-width="1.8"/><polygon points="184.5,494 191,491.3 191,496.7" fill="currentColor"/></g><g><line x1="247" y1="495.9" x2="247" y2="486.7" stroke="currentColor" stroke-width="1.8"/><polygon points="247,481.5 249.7,488 244.3,488" fill="currentColor"/></g><g><line x1="47" y1="545.9" x2="47" y2="536.7" stroke="currentColor" stroke-width="1.8"/><polygon points="47,531.5 49.7,538 44.3,538" fill="currentColor"/></g><g><line x1="95.1" y1="544" x2="104.3" y2="544" stroke="currentColor" stroke-width="1.8"/><polygon points="109.5,544 103,546.7 103,541.3" fill="currentColor"/></g><g><line x1="147" y1="545.9" x2="147" y2="536.7" stroke="currentColor" stroke-width="1.8"/><polygon points="147,531.5 149.7,538 144.3,538" fill="currentColor"/></g><g><line x1="198.9" y1="544" x2="189.7" y2="544" stroke="currentColor" stroke-width="1.8"/><polygon points="184.5,544 191,541.3 191,546.7" fill="currentColor"/></g><g><line x1="248.9" y1="544" x2="239.7" y2="544" stroke="currentColor" stroke-width="1.8"/><polygon points="234.5,544 241,541.3 241,546.7" fill="currentColor"/></g></g><text x="47" y="367" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="97" y="367" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="147" y="367" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="197" y="367" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="247" y="367" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="47" y="417" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="97" y="417" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="147" y="417" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="197" y="417" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="247" y="417" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="47" y="467" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="97" y="467" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="147" y="467" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="197" y="467" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="247" y="467" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="47" y="517" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="97" y="517" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="147" y="517" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="197" y="517" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="247" y="517" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="47" y="567" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">0.0</text><text x="97" y="567" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">9.0</text><text x="147" y="567" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="197" y="567" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">9.0</text><text x="247" y="567" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">8.1</text><text x="147" y="596" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(c) π<tspan dy="4" font-size="9">3</tspan><tspan dy="-4"> and its state values</tspan></text><rect class="c2" x="372" y="374" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="422" y="374" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="422" y="424" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="372" y="474" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="472" y="474" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c2" x="372" y="524" width="50" height="50" fill="currentColor" fill-opacity="0.22"/><rect class="c1" x="422" y="474" width="50" height="50" fill="currentColor" fill-opacity="0.25"/><g class="muted"><line x1="322" y1="324" x2="572" y2="324" stroke="currentColor" stroke-width="1"/><line x1="322" y1="374" x2="572" y2="374" stroke="currentColor" stroke-width="1"/><line x1="322" y1="424" x2="572" y2="424" stroke="currentColor" stroke-width="1"/><line x1="322" y1="474" x2="572" y2="474" stroke="currentColor" stroke-width="1"/><line x1="322" y1="524" x2="572" y2="524" stroke="currentColor" stroke-width="1"/><line x1="322" y1="574" x2="572" y2="574" stroke="currentColor" stroke-width="1"/><line x1="322" y1="324" x2="322" y2="574" stroke="currentColor" stroke-width="1"/><line x1="372" y1="324" x2="372" y2="574" stroke="currentColor" stroke-width="1"/><line x1="422" y1="324" x2="422" y2="574" stroke="currentColor" stroke-width="1"/><line x1="472" y1="324" x2="472" y2="574" stroke="currentColor" stroke-width="1"/><line x1="522" y1="324" x2="522" y2="574" stroke="currentColor" stroke-width="1"/><line x1="572" y1="324" x2="572" y2="574" stroke="currentColor" stroke-width="1"/></g><g class="muted"><text x="347" y="318" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="397" y="318" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="447" y="318" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="497" y="318" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="547" y="318" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text><text x="314" y="353" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">1</text><text x="314" y="403" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><text x="314" y="453" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">3</text><text x="314" y="503" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><text x="314" y="553" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">5</text></g><g class="c3"><g><line x1="345.1" y1="344" x2="354.3" y2="344" stroke="currentColor" stroke-width="1.8"/><polygon points="359.5,344 353,346.7 353,341.3" fill="currentColor"/></g><g><line x1="395.1" y1="344" x2="404.3" y2="344" stroke="currentColor" stroke-width="1.8"/><polygon points="409.5,344 403,346.7 403,341.3" fill="currentColor"/></g><g><line x1="445.1" y1="344" x2="454.3" y2="344" stroke="currentColor" stroke-width="1.8"/><polygon points="459.5,344 453,346.7 453,341.3" fill="currentColor"/></g><g><line x1="495.1" y1="344" x2="504.3" y2="344" stroke="currentColor" stroke-width="1.8"/><polygon points="509.5,344 503,346.7 503,341.3" fill="currentColor"/></g><g><line x1="547" y1="342.1" x2="547" y2="351.3" stroke="currentColor" stroke-width="1.8"/><polygon points="547,356.5 544.3,350 549.7,350" fill="currentColor"/></g><g><line x1="347" y1="395.9" x2="347" y2="386.7" stroke="currentColor" stroke-width="1.8"/><polygon points="347,381.5 349.7,388 344.3,388" fill="currentColor"/></g><g><line x1="397" y1="395.9" x2="397" y2="386.7" stroke="currentColor" stroke-width="1.8"/><polygon points="397,381.5 399.7,388 394.3,388" fill="currentColor"/></g><g><line x1="445.1" y1="394" x2="454.3" y2="394" stroke="currentColor" stroke-width="1.8"/><polygon points="459.5,394 453,396.7 453,391.3" fill="currentColor"/></g><g><line x1="495.1" y1="394" x2="504.3" y2="394" stroke="currentColor" stroke-width="1.8"/><polygon points="509.5,394 503,396.7 503,391.3" fill="currentColor"/></g><g><line x1="547" y1="392.1" x2="547" y2="401.3" stroke="currentColor" stroke-width="1.8"/><polygon points="547,406.5 544.3,400 549.7,400" fill="currentColor"/></g><g><line x1="347" y1="445.9" x2="347" y2="436.7" stroke="currentColor" stroke-width="1.8"/><polygon points="347,431.5 349.7,438 344.3,438" fill="currentColor"/></g><g><line x1="398.9" y1="444" x2="389.7" y2="444" stroke="currentColor" stroke-width="1.8"/><polygon points="384.5,444 391,441.3 391,446.7" fill="currentColor"/></g><g><line x1="447" y1="442.1" x2="447" y2="451.3" stroke="currentColor" stroke-width="1.8"/><polygon points="447,456.5 444.3,450 449.7,450" fill="currentColor"/></g><g><line x1="495.1" y1="444" x2="504.3" y2="444" stroke="currentColor" stroke-width="1.8"/><polygon points="509.5,444 503,446.7 503,441.3" fill="currentColor"/></g><g><line x1="547" y1="442.1" x2="547" y2="451.3" stroke="currentColor" stroke-width="1.8"/><polygon points="547,456.5 544.3,450 549.7,450" fill="currentColor"/></g><g><line x1="347" y1="495.9" x2="347" y2="486.7" stroke="currentColor" stroke-width="1.8"/><polygon points="347,481.5 349.7,488 344.3,488" fill="currentColor"/></g><g><line x1="395.1" y1="494" x2="404.3" y2="494" stroke="currentColor" stroke-width="1.8"/><polygon points="409.5,494 403,496.7 403,491.3" fill="currentColor"/></g><circle cx="447" cy="494" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><g><line x1="498.9" y1="494" x2="489.7" y2="494" stroke="currentColor" stroke-width="1.8"/><polygon points="484.5,494 491,491.3 491,496.7" fill="currentColor"/></g><g><line x1="547" y1="492.1" x2="547" y2="501.3" stroke="currentColor" stroke-width="1.8"/><polygon points="547,506.5 544.3,500 549.7,500" fill="currentColor"/></g><g><line x1="347" y1="545.9" x2="347" y2="536.7" stroke="currentColor" stroke-width="1.8"/><polygon points="347,531.5 349.7,538 344.3,538" fill="currentColor"/></g><g><line x1="395.1" y1="544" x2="404.3" y2="544" stroke="currentColor" stroke-width="1.8"/><polygon points="409.5,544 403,546.7 403,541.3" fill="currentColor"/></g><g><line x1="447" y1="545.9" x2="447" y2="536.7" stroke="currentColor" stroke-width="1.8"/><polygon points="447,531.5 449.7,538 444.3,538" fill="currentColor"/></g><g><line x1="498.9" y1="544" x2="489.7" y2="544" stroke="currentColor" stroke-width="1.8"/><polygon points="484.5,544 491,541.3 491,546.7" fill="currentColor"/></g><g><line x1="548.9" y1="544" x2="539.7" y2="544" stroke="currentColor" stroke-width="1.8"/><polygon points="534.5,544 541,541.3 541,546.7" fill="currentColor"/></g></g><text x="347" y="367" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">3.5</text><text x="397" y="367" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">3.9</text><text x="447" y="367" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">4.3</text><text x="497" y="367" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">4.8</text><text x="547" y="367" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">5.3</text><text x="347" y="417" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">3.1</text><text x="397" y="417" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">3.5</text><text x="447" y="417" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">4.8</text><text x="497" y="417" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">5.3</text><text x="547" y="417" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">5.9</text><text x="347" y="467" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">2.8</text><text x="397" y="467" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">2.5</text><text x="447" y="467" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="497" y="467" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">5.9</text><text x="547" y="467" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">6.6</text><text x="347" y="517" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">2.5</text><text x="397" y="517" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="447" y="517" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="497" y="517" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="547" y="517" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">7.3</text><text x="347" y="567" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">2.3</text><text x="397" y="567" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">9.0</text><text x="447" y="567" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">10.0</text><text x="497" y="567" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">9.0</text><text x="547" y="567" text-anchor="middle" font-size="10" font-style="normal" fill="currentColor">8.1</text><text x="447" y="596" text-anchor="middle" font-size="13" font-style="normal" fill="currentColor">(d) π<tspan dy="4" font-size="9">8</tspan><tspan dy="-4"> and its state values</tspan></text></svg>
+  <figcaption>
+    Figure 2. Policy iteration on the \(5\times 5\) grid world (\(r_{\text{boundary}} = -1\), \(r_{\text{forbidden}} = -10\),
+    \(r_{\text{target}} = 1\), \(\gamma = 0.9\)), starting from "always stay". The policy is optimal after eight iterations.
+  </figcaption>
+</figure>
+
+<p>Two patterns are visible.</p>
+
+<ul>
+  <li>
+    The states close to the target find their optimal actions first, and the correct region grows outwards. A far state can only find a good
+    path once the states along that path already know how to reach the target.
+  </li>
+  <li>
+    Values grow with proximity to the target. From a far state the agent needs many steps to collect the first positive reward, and that reward
+    is discounted heavily.
+  </li>
+</ul>
+
+<h2 id="truncated-policy-iteration">3. Truncated policy iteration</h2>
+
+<h3 id="comparing-the-two-algorithms">3.1 Comparing value iteration and policy iteration</h3>
+
+<p>The two algorithms look alike:</p>
+
+\[
+\begin{aligned}
+\text{policy iteration:}\quad &amp; \pi_0 \xrightarrow{\text{PE}} v_{\pi_0} \xrightarrow{\text{PI}} \pi_1 \xrightarrow{\text{PE}} v_{\pi_1} \xrightarrow{\text{PI}} \pi_2 \xrightarrow{\text{PE}} v_{\pi_2} \xrightarrow{\text{PI}} \cdots \\
+\text{value iteration:}\quad &amp; \phantom{\pi_0 \xrightarrow{\text{PE}}}\ \ v_0 \xrightarrow{\text{PU}} \pi_1' \xrightarrow{\text{VU}} v_1 \xrightarrow{\text{PU}} \pi_2' \xrightarrow{\text{VU}} v_2 \xrightarrow{\text{PU}} \cdots
+\end{aligned}
+\]
+
+<p>(PE: policy evaluation, PI: policy improvement, PU: policy update, VU: value update.) Start both from the same point, \(v_0 = v_{\pi_0}\), and compare step by step:</p>
+
+<table>
+  <thead>
+    <tr><th></th><th>Policy iteration</th><th>Value iteration</th><th>Comment</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1) policy</td><td>\(\pi_0\)</td><td>—</td><td></td></tr>
+    <tr><td>2) value</td><td>\(v_{\pi_0} = (I - \gamma P_{\pi_0})^{-1} r_{\pi_0}\)</td><td>\(v_0 \doteq v_{\pi_0}\)</td><td>same by choice</td></tr>
+    <tr><td>3) policy</td><td>\(\pi_1 = \arg\max_\pi (r_\pi + \gamma P_\pi v_{\pi_0})\)</td><td>\(\pi_1 = \arg\max_\pi (r_\pi + \gamma P_\pi v_0)\)</td><td>the same policy</td></tr>
+    <tr><td>4) value</td><td>\(v_{\pi_1} = (I - \gamma P_{\pi_1})^{-1} r_{\pi_1}\)</td><td>\(v_1 = r_{\pi_1} + \gamma P_{\pi_1} v_0\)</td><td>different</td></tr>
+    <tr><td>5) policy</td><td>\(\pi_2 = \arg\max_\pi (r_\pi + \gamma P_\pi v_{\pi_1})\)</td><td>\(\pi_2' = \arg\max_\pi (r_\pi + \gamma P_\pi v_1)\)</td><td></td></tr>
+    <tr><td>\(\vdots\)</td><td>\(\vdots\)</td><td>\(\vdots\)</td><td></td></tr>
+  </tbody>
+</table>
+
+<p>
+  The first three steps coincide. In step 4, value iteration does a single cheap update, while policy iteration solves a whole linear system.
+  Write that solve as the iteration of Section 2.2, started from \(v^{(0)}_{\pi_1} = v_0\):
+</p>
+
+\[
+\begin{aligned}
+v^{(0)}_{\pi_1} &amp;= v_0, \\
+v^{(1)}_{\pi_1} &amp;= r_{\pi_1} + \gamma P_{\pi_1} v^{(0)}_{\pi_1} = v_1 &amp;&amp; \longleftarrow \text{value iteration stops here} \\
+v^{(2)}_{\pi_1} &amp;= r_{\pi_1} + \gamma P_{\pi_1} v^{(1)}_{\pi_1}, \\
+&amp;\ \,\vdots \\
+v^{(j)}_{\pi_1} &amp;= r_{\pi_1} + \gamma P_{\pi_1} v^{(j-1)}_{\pi_1} &amp;&amp; \longleftarrow \text{truncated policy iteration stops here} \\
+&amp;\ \,\vdots \\
+v^{(\infty)}_{\pi_1} &amp;= v_{\pi_1} &amp;&amp; \longleftarrow \text{policy iteration goes all the way}
+\end{aligned}
+\]
+
+<p>
+  Value iteration is the case of one inner step, policy iteration the case of infinitely many. Stopping after a finite number \(j\) of inner
+  steps gives <strong>truncated policy iteration</strong>: the remaining steps from \(j\) to \(\infty\) are truncated. (The comparison is clean
+  only because both algorithms started from \(v_0 = v_{\pi_0}\); without that, they cannot be lined up step by step.)
+</p>
+
+<div class="algorithm">
+  <p class="algo-title">Algorithm 3: Truncated policy iteration</p>
+  <p>
+    <strong>Requires:</strong> the model \(p(r|s,a)\), \(p(s'|s,a)\) for all \((s,a)\); an initial policy \(\pi_0\); the number of inner steps
+    \(j_{\text{truncate}}\).<br>
+    <strong>Goal:</strong> find the optimal state value and an optimal policy.
+  </p>
+  <p>While \(v_k\) has not converged, for the \(k\)th iteration:</p>
+  <ul>
+    <li>
+      <strong>Policy evaluation (truncated):</strong> start from the previous estimate, \(v^{(0)}_k = v_{k-1}\). For
+      \(j = 0, 1, \dots, j_{\text{truncate}} - 1\) and every \(s\):
+      \(v^{(j+1)}_k(s) = \sum_a \pi_k(a|s)\big[\sum_r p(r|s,a)\,r + \gamma\sum_{s'} p(s'|s,a)\, v^{(j)}_k(s')\big]\). Set
+      \(v_k = v^{(j_{\text{truncate}})}_k\).
+    </li>
+    <li><strong>Policy improvement:</strong> exactly as in policy iteration, with \(q_k(s,a) = \sum_r p(r|s,a)\,r + \gamma\sum_{s'} p(s'|s,a)\, v_k(s')\).</li>
+  </ul>
+</div>
+
+<h3 id="does-it-converge">3.2 Does it converge?</h3>
+
+<p>
+  The values \(v_k\) of truncated policy iteration are approximations, not state values. Is the algorithm still guaranteed to find an optimal
+  policy? Intuitively it should sit between the other two: it does more evaluation than value iteration, so it should be faster, and less than
+  policy iteration, so it should be slower. A first piece of evidence is that the inner iterations never decrease the value.
+</p>
+
+<div class="theorem">
+  <p class="thm-title">Proposition (value improvement)</p>
+  <p>
+    In the inner iteration \(v^{(j+1)}_{\pi_k} = r_{\pi_k} + \gamma P_{\pi_k} v^{(j)}_{\pi_k}\), if the initial guess is
+    \(v^{(0)}_{\pi_k} = v_{\pi_{k-1}}\), then \(v^{(j+1)}_{\pi_k} \ge v^{(j)}_{\pi_k}\) for all \(j\).
+  </p>
+</div>
+
+<p><em>Proof.</em> Subtracting two consecutive inner steps,</p>
+
+\[
+v^{(j+1)}_{\pi_k} - v^{(j)}_{\pi_k} = \gamma P_{\pi_k}\big(v^{(j)}_{\pi_k} - v^{(j-1)}_{\pi_k}\big) = \cdots = (\gamma P_{\pi_k})^j\big(v^{(1)}_{\pi_k} - v^{(0)}_{\pi_k}\big).
+\]
+
+<p>Since \((\gamma P_{\pi_k})^j \ge 0\), it suffices that the first step goes up. Because \(\pi_k = \arg\max_\pi(r_\pi + \gamma P_\pi v_{\pi_{k-1}})\),</p>
+
+\[
+v^{(1)}_{\pi_k} = r_{\pi_k} + \gamma P_{\pi_k} v_{\pi_{k-1}} \;\ge\; r_{\pi_{k-1}} + \gamma P_{\pi_{k-1}} v_{\pi_{k-1}} = v_{\pi_{k-1}} = v^{(0)}_{\pi_k}. \qquad \square
+\]
+
+<p>
+  The catch is the assumption \(v^{(0)}_{\pi_k} = v_{\pi_{k-1}}\). In truncated policy iteration the exact value \(v_{\pi_{k-1}}\) is never
+  computed; only the approximation \(v_{k-1}\) is available. So the proposition is a hint, not a proof. Looking at the proof again, though, it
+  used only one property of the starting point: that one step of \(\pi_k\) does not decrease it. That property can be carried along by the
+  algorithm itself, which gives a complete proof. Write the Bellman operators
+</p>
+
+\[
+T_\pi v \doteq r_\pi + \gamma P_\pi v, \qquad T v \doteq \max_\pi\, T_\pi v ,
+\]
+
+<p>
+  so that value iteration is \(v_{k+1} = T v_k\). Both operators are <em>monotone</em>: if \(u \le w\) then \(T_\pi u \le T_\pi w\) (because
+  \(P_\pi \ge 0\)) and hence \(T u \le T w\).
+</p>
+
+<div class="theorem">
+  <p class="thm-title">Theorem (convergence of truncated policy iteration)</p>
+  <p>
+    Start from any \(v_0\) with \(v_0 \le T v_0\), for example \(v_0 = v_{\pi_0}\). Let \(\pi_{k+1}\) be greedy with respect to \(v_k\), and
+    \(v_{k+1} = T_{\pi_{k+1}}^{\,j} v_k\) for some \(j \ge 1\) (which may change from iteration to iteration). Then for all \(k\),
+  </p>
+  \[
+  T^k v_0 \;\le\; v_k \;\le\; v^*, \qquad v_k \le T v_k,
+  \]
+  <p>so \(v_k \to v^*\), at least as fast as value iteration from the same start.</p>
+</div>
+
+<p><em>Proof.</em> Suppose \(v_k \le T v_k\) (true for \(k = 0\)). Since \(\pi_{k+1}\) is greedy, \(T_{\pi_{k+1}} v_k = T v_k \ge v_k\).</p>
+
+<ul>
+  <li>
+    <strong>The inner iterates increase.</strong> Let \(u_i = T_{\pi_{k+1}}^{\,i} v_k\). We have \(u_1 \ge u_0\), and if \(u_i \ge u_{i-1}\) then
+    \(u_{i+1} = T_{\pi_{k+1}} u_i \ge T_{\pi_{k+1}} u_{i-1} = u_i\) by monotonicity. So \(v_{k+1} = u_j \ge u_{j-1} \ge \dots \ge u_1 = T v_k\).
+    (This is the proposition above, with \(v_{\pi_{k-1}}\) replaced by \(v_k\).)
+  </li>
+  <li>
+    <strong>The invariant is kept.</strong> \(T v_{k+1} \ge T_{\pi_{k+1}} v_{k+1} = u_{j+1} \ge u_j = v_{k+1}\).
+  </li>
+  <li>
+    <strong>Lower bound.</strong> From \(v_{k+1} \ge T v_k\), monotonicity of \(T\) and induction, \(v_{k+1} \ge T v_k \ge T(T^k v_0) =
+    T^{k+1} v_0\).
+  </li>
+  <li>
+    <strong>Upper bound.</strong> Any \(v\) with \(v \le T v\) satisfies \(v \le T v \le T^2 v \le \cdots\), and \(T^n v \to v^*\) by the
+    contraction property, so \(v \le v^*\).
+  </li>
+</ul>
+
+<p>
+  Finally \(T^k v_0\) is the value-iteration sequence, which converges to \(v^*\), and \(v_k\) is squeezed between it and \(v^*\). \(\square\)
+</p>
+
+<p>
+  The theorem covers all three algorithms: \(j = 1\) is value iteration, and \(j \to \infty\) is policy iteration, where \(v_{k}\) is the true
+  value \(v_{\pi_k}\). (The condition \(v_0 \le Tv_0\) is only for this short proof; truncated policy iteration, also called modified policy
+  iteration, converges from any \(v_0\), see Puterman [3, Section 6.5].) Figure 3 shows the three algorithms side by side on the grid world.
+</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 520 300" width="540" role="img" aria-label="Mean state value per iteration for value iteration, truncated policy iteration and policy iteration" xmlns="http://www.w3.org/2000/svg">
+<g class="muted"><line x1="66" y1="232" x2="496" y2="232" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 4"/><text x="60" y="236" text-anchor="end" font-size="11" font-style="normal" fill="currentColor">2</text><line x1="66" y1="184" x2="496" y2="184" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 4"/><text x="60" y="188" text-anchor="end" font-size="11" font-style="normal" fill="currentColor">3</text><line x1="66" y1="136" x2="496" y2="136" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 4"/><text x="60" y="140" text-anchor="end" font-size="11" font-style="normal" fill="currentColor">4</text><line x1="66" y1="88" x2="496" y2="88" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 4"/><text x="60" y="92" text-anchor="end" font-size="11" font-style="normal" fill="currentColor">5</text><line x1="66" y1="40" x2="496" y2="40" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 4"/><text x="60" y="44" text-anchor="end" font-size="11" font-style="normal" fill="currentColor">6</text><line x1="66" y1="256" x2="66" y2="260" stroke="currentColor" stroke-width="1"/><text x="66" y="273" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">0</text><line x1="113.8" y1="256" x2="113.8" y2="260" stroke="currentColor" stroke-width="1"/><text x="113.8" y="273" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">2</text><line x1="161.6" y1="256" x2="161.6" y2="260" stroke="currentColor" stroke-width="1"/><text x="161.6" y="273" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">4</text><line x1="209.3" y1="256" x2="209.3" y2="260" stroke="currentColor" stroke-width="1"/><text x="209.3" y="273" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">6</text><line x1="257.1" y1="256" x2="257.1" y2="260" stroke="currentColor" stroke-width="1"/><text x="257.1" y="273" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">8</text><line x1="304.9" y1="256" x2="304.9" y2="260" stroke="currentColor" stroke-width="1"/><text x="304.9" y="273" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">10</text><line x1="352.7" y1="256" x2="352.7" y2="260" stroke="currentColor" stroke-width="1"/><text x="352.7" y="273" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">12</text><line x1="400.4" y1="256" x2="400.4" y2="260" stroke="currentColor" stroke-width="1"/><text x="400.4" y="273" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">14</text><line x1="448.2" y1="256" x2="448.2" y2="260" stroke="currentColor" stroke-width="1"/><text x="448.2" y="273" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">16</text><line x1="496" y1="256" x2="496" y2="260" stroke="currentColor" stroke-width="1"/><text x="496" y="273" text-anchor="middle" font-size="11" font-style="normal" fill="currentColor">18</text><line x1="66" y1="256" x2="496" y2="256" stroke="currentColor" stroke-width="1.2"/><line x1="66" y1="16" x2="66" y2="256" stroke="currentColor" stroke-width="1.2"/><text x="281" y="290" text-anchor="middle" font-size="12" font-style="normal" fill="currentColor">iteration k</text><text x="22" y="136" text-anchor="middle" font-size="12" font-style="normal" fill="currentColor" transform="rotate(-90 22 136)">mean of v<tspan dy="3" font-size="9">k</tspan><tspan dy="-3">(s) over all states</tspan></text></g><g class="muted"><line x1="66" y1="39.2" x2="496" y2="39.2" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4"/><text x="492" y="33.2" text-anchor="end" font-size="11" font-style="normal" fill="currentColor">optimal: mean of v*</text></g><g class="c2"><path d="M 89.9 232 L 113.8 197.4 L 137.7 181.9 L 161.6 167.9 L 185.4 155.3 L 209.3 132.6 L 233.2 112.2 L 257.1 93.8 L 281 85.6 L 304.9 78.1 L 328.8 64.8 L 352.7 58.7 L 376.6 53.3 L 400.4 43.5 L 424.3 39.2 L 448.2 39.2 L 472.1 39.2 L 496 39.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="89.9" cy="232" r="2.6" fill="currentColor"/><circle cx="113.8" cy="197.4" r="2.6" fill="currentColor"/><circle cx="137.7" cy="181.9" r="2.6" fill="currentColor"/><circle cx="161.6" cy="167.9" r="2.6" fill="currentColor"/><circle cx="185.4" cy="155.3" r="2.6" fill="currentColor"/><circle cx="209.3" cy="132.6" r="2.6" fill="currentColor"/><circle cx="233.2" cy="112.2" r="2.6" fill="currentColor"/><circle cx="257.1" cy="93.8" r="2.6" fill="currentColor"/><circle cx="281" cy="85.6" r="2.6" fill="currentColor"/><circle cx="304.9" cy="78.1" r="2.6" fill="currentColor"/><circle cx="328.8" cy="64.8" r="2.6" fill="currentColor"/><circle cx="352.7" cy="58.7" r="2.6" fill="currentColor"/><circle cx="376.6" cy="53.3" r="2.6" fill="currentColor"/><circle cx="400.4" cy="43.5" r="2.6" fill="currentColor"/><circle cx="424.3" cy="39.2" r="2.6" fill="currentColor"/><circle cx="448.2" cy="39.2" r="2.6" fill="currentColor"/><circle cx="472.1" cy="39.2" r="2.6" fill="currentColor"/><circle cx="496" cy="39.2" r="2.6" fill="currentColor"/></g><g class="c3"><path d="M 89.9 214.7 L 113.8 197.4 L 137.7 181.9 L 161.6 167.9 L 185.4 155.3 L 209.3 113.2 L 233.2 66.5 L 257.1 43.5 L 281 39.2 L 304.9 39.2 L 328.8 39.2 L 352.7 39.2 L 376.6 39.2 L 400.4 39.2 L 424.3 39.2 L 448.2 39.2 L 472.1 39.2 L 496 39.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="89.9" cy="214.7" r="2.6" fill="currentColor"/><circle cx="113.8" cy="197.4" r="2.6" fill="currentColor"/><circle cx="137.7" cy="181.9" r="2.6" fill="currentColor"/><circle cx="161.6" cy="167.9" r="2.6" fill="currentColor"/><circle cx="185.4" cy="155.3" r="2.6" fill="currentColor"/><circle cx="209.3" cy="113.2" r="2.6" fill="currentColor"/><circle cx="233.2" cy="66.5" r="2.6" fill="currentColor"/><circle cx="257.1" cy="43.5" r="2.6" fill="currentColor"/><circle cx="281" cy="39.2" r="2.6" fill="currentColor"/><circle cx="304.9" cy="39.2" r="2.6" fill="currentColor"/><circle cx="328.8" cy="39.2" r="2.6" fill="currentColor"/><circle cx="352.7" cy="39.2" r="2.6" fill="currentColor"/><circle cx="376.6" cy="39.2" r="2.6" fill="currentColor"/><circle cx="400.4" cy="39.2" r="2.6" fill="currentColor"/><circle cx="424.3" cy="39.2" r="2.6" fill="currentColor"/><circle cx="448.2" cy="39.2" r="2.6" fill="currentColor"/><circle cx="472.1" cy="39.2" r="2.6" fill="currentColor"/><circle cx="496" cy="39.2" r="2.6" fill="currentColor"/></g><g class="c1"><path d="M 89.9 214.7 L 113.8 197.4 L 137.7 181.9 L 161.6 167.9 L 185.4 155.3 L 209.3 42.8 L 233.2 40.9 L 257.1 39.2 L 281 39.2 L 304.9 39.2 L 328.8 39.2 L 352.7 39.2 L 376.6 39.2 L 400.4 39.2 L 424.3 39.2 L 448.2 39.2 L 472.1 39.2 L 496 39.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="89.9" cy="214.7" r="2.6" fill="currentColor"/><circle cx="113.8" cy="197.4" r="2.6" fill="currentColor"/><circle cx="137.7" cy="181.9" r="2.6" fill="currentColor"/><circle cx="161.6" cy="167.9" r="2.6" fill="currentColor"/><circle cx="185.4" cy="155.3" r="2.6" fill="currentColor"/><circle cx="209.3" cy="42.8" r="2.6" fill="currentColor"/><circle cx="233.2" cy="40.9" r="2.6" fill="currentColor"/><circle cx="257.1" cy="39.2" r="2.6" fill="currentColor"/><circle cx="281" cy="39.2" r="2.6" fill="currentColor"/><circle cx="304.9" cy="39.2" r="2.6" fill="currentColor"/><circle cx="328.8" cy="39.2" r="2.6" fill="currentColor"/><circle cx="352.7" cy="39.2" r="2.6" fill="currentColor"/><circle cx="376.6" cy="39.2" r="2.6" fill="currentColor"/><circle cx="400.4" cy="39.2" r="2.6" fill="currentColor"/><circle cx="424.3" cy="39.2" r="2.6" fill="currentColor"/><circle cx="448.2" cy="39.2" r="2.6" fill="currentColor"/><circle cx="472.1" cy="39.2" r="2.6" fill="currentColor"/><circle cx="496" cy="39.2" r="2.6" fill="currentColor"/></g><rect x="258" y="168" width="240" height="66" style="fill: var(--theme)"/><g class="c2"><line x1="266" y1="182" x2="290" y2="182" stroke="currentColor" stroke-width="2.2"/><text x="296" y="186" text-anchor="start" font-size="12" font-style="normal" fill="currentColor">value iteration (j = 1)</text></g><g class="c3"><line x1="266" y1="202" x2="290" y2="202" stroke="currentColor" stroke-width="2.2"/><text x="296" y="206" text-anchor="start" font-size="12" font-style="normal" fill="currentColor">truncated policy iteration (j = 3)</text></g><g class="c1"><line x1="266" y1="222" x2="290" y2="222" stroke="currentColor" stroke-width="2.2"/><text x="296" y="226" text-anchor="start" font-size="12" font-style="normal" fill="currentColor">policy iteration (j = ∞)</text></g></svg>
+  <figcaption>
+    Figure 3. Mean of \(v_k(s)\) over the 25 states of the \(5\times 5\) grid world of Figure 2, for value iteration, truncated policy iteration
+    with \(j = 3\) inner steps, and policy iteration, all started from \(v_0 = v_{\pi_0}\) for "always stay" (whose mean, \(-23.6\), is off the
+    chart). In this example policy iteration is never below truncated policy iteration, which is never below value iteration, state by state.
+  </figcaption>
+</figure>
+
+<p>
+  The figure also shows the practical trade-off. Each extra inner step costs about as much as one value-iteration step, so policy iteration
+  needs fewer outer iterations but more work per iteration. A few inner steps already capture most of the benefit; running many more barely
+  speeds up convergence. That is why truncated policy iteration, with a small \(j\), is often the most efficient choice.
+</p>
+
+<h2 id="summary">4. Summary</h2>
+
+<table>
+  <thead>
+    <tr><th></th><th>Value iteration</th><th>Policy iteration</th><th>Truncated policy iteration</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>starts from</td><td>a value \(v_0\)</td><td>a policy \(\pi_0\)</td><td>a policy \(\pi_0\)</td></tr>
+    <tr><td>value step</td><td>one update \(r_{\pi} + \gamma P_{\pi} v_k\)</td><td>exact evaluation \(v_{\pi_k}\)</td><td>\(j\) updates</td></tr>
+    <tr><td>intermediate values are state values?</td><td>no</td><td>yes</td><td>no</td></tr>
+    <tr><td>convergence</td><td>contraction, error \(\le \gamma^k/(1-\gamma)\cdot\text{const}\)</td><td>monotone, finite steps, never behind VI</td><td>between the two</td></tr>
+  </tbody>
+</table>
+
+<p>
+  All three algorithms alternate a value step and a policy step, and neither step has to be done exactly. This pattern, letting value updates
+  and policy updates interact, is called <strong>generalized policy iteration</strong> [2]. It is not one algorithm but a template, and most of
+  reinforcement learning fits into it.
+</p>
+
+<p>
+  Everything so far needed the model. Reinforcement learning algorithms that do without it are called <em>model-free</em>. (Model-based
+  reinforcement learning, by contrast, does not mean "given the model"; it means learning a model from data and then using it.) The next post
+  derives the first model-free algorithm by a small change to policy iteration: estimate the action values from experience instead of computing
+  them from the model.
+</p>
+
+<h2 id="references">References</h2>
+
+<div class="references">
+  <p>
+    [1] Shiyu Zhao. <a href="https://github.com/MathFoundationRL/Book-Mathematical-Foundation-of-Reinforcement-Learning"><em>Mathematical
+    Foundations of Reinforcement Learning</em></a>. Springer Nature Press and Tsinghua University Press, 2025. Chapter 4.
+  </p>
+  <p>
+    [2] Richard S. Sutton and Andrew G. Barto. <a href="http://incompleteideas.net/book/the-book-2nd.html"><em>Reinforcement Learning: An
+    Introduction</em></a>, 2nd edition. MIT Press, 2018. Chapter 4.
+  </p>
+  <p>
+    [3] Martin L. Puterman. <em>Markov Decision Processes: Discrete Stochastic Dynamic Programming</em>. Wiley, 1994. Sections 6.4–6.5.
+  </p>
+</div>
