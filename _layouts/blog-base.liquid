@@ -33,7 +33,7 @@
     </script>
 
     <link rel="stylesheet" href="{{ '/assets/blog/header.css' | relative_url }}">
-    <link rel="stylesheet" href="{{ '/assets/blog/blog.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/assets/blog/blog.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 
     {% if page.math != false %}
       <script>

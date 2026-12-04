@@ -9,14 +9,11 @@
   {% if post.url == page.url %}{% assign here = forloop.index %}{% endif %}
 {% endfor %}
 <nav class="series-box" aria-label="Posts in this series">
-  <p class="series-head">
-    Part {{ here }} of {{ parts.size }} in the series <strong>{{ series.title | default: page.series }}</strong>
-    {%- if series.description %}, {{ series.description }}{% endif %}.
-  </p>
+  <p class="series-head">Part {{ here }} of my <strong>{{ series.title | default: page.series }}</strong> series</p>
   <ol>
     {% for post in parts %}
       {% if post.url == page.url %}
-        <li class="current">{{ post.series_title | default: post.title }} <span class="here">(this post)</span></li>
+        <li class="current" aria-current="page">{{ post.series_title | default: post.title }}</li>
       {% else %}
         <li><a href="{{ post.url | relative_url }}">{{ post.series_title | default: post.title }}</a></li>
       {% endif %}
