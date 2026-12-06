@@ -286,7 +286,7 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
           <a href="https://youtu.be/KVOC04H3I7k"><i class="fa-brands fa-youtube"></i> YouTube</a>
           <a href="https://b23.tv/Rr6j5d4"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
         </div>
-        <p>MPCC flying a real Crazyflie&nbsp;2.1 through the lab's four ring gates: 19 gate passes in 32&nbsp;s (laps of 5.8&ndash;7.0&nbsp;s), 0.93&nbsp;ms per control step.</p>
+        <p>MPCC flying a real Crazyflie&nbsp;2.1 five laps through the lab's four ring gates in 32.0&nbsp;s from take-off to the last gate (laps of 5.8&ndash;7.0&nbsp;s).</p>
       </div>
     </div>
   </div>
@@ -384,7 +384,7 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
           <a href="https://youtu.be/mQDvIrkjPYo"><i class="fa-brands fa-youtube"></i> YouTube</a>
           <a href="https://b23.tv/rpTUZYs"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
         </div>
-        <p>The distilled network on the same Crazyflie and course: 19 gate passes in 37.6&nbsp;s (laps of 7.4&nbsp;s), 0.35&nbsp;ms per control step.</p>
+        <p>The distilled network on the same Crazyflie and course: five laps in 37.6&nbsp;s from take-off to the last gate (laps of 7.3&ndash;7.5&nbsp;s).</p>
       </div>
     </div>
   </div>
@@ -486,6 +486,40 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
           4&ndash;17&nbsp;% slower; at full speed it is clearly less safe than MPCC, so we trade lap time for margin.
         </li>
       </ul>
+    </div>
+
+    <h3 class="pj-sub" style="text-align: center">Real-world deployment</h3>
+    <figure class="pj-figure">
+      <img class="only-light" src="{{ A }}deploy-topview-light.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie: five laps through four ring gates with MPCC and with the network" loading="lazy">
+      <img class="only-dark" src="{{ A }}deploy-topview-dark.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie: five laps through four ring gates with MPCC and with the network" loading="lazy">
+      <figcaption>
+        Motion-capture trajectories of the real Crazyflie&nbsp;2.1 in the lab, five laps through four ring gates (the flights in the videos above), from
+        take-off on the floor to the last gate. Each ring is drawn from above as its two sides; the opening between them is 0.74&nbsp;m wide.
+      </figcaption>
+    </figure>
+
+    <div class="pj-table-wrap">
+      <table class="pj-table">
+        <thead>
+          <tr>
+            <th>Controller</th>
+            <th>Speed command</th>
+            <th>5 laps [s]</th>
+            <th>Lap [s]</th>
+            <th>Max speed [m/s]</th>
+            <th>Step [ms]<br><span style="font-weight: 400; font-size: 12.5px">median / p99 / max</span></th>
+            <th>Gate offset [m]</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="is-best"><td><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</td><td>1.0</td><td>32.0</td><td>5.8&ndash;7.0</td><td>3.4</td><td>0.87 / 1.75 / 2.45</td><td>0.112</td></tr>
+          <tr><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>0.8</td><td>37.6</td><td>7.3&ndash;7.5</td><td>3.0</td><td>0.31 / 0.76 / 1.25</td><td>0.048</td></tr>
+        </tbody>
+        <caption>
+          One logged flight per controller. 5 laps: from the start command to the 20th gate pass, take-off included. Lap: laps 2&ndash;5.
+          Step: the whole <code>compute_control</code> call on the lab laptop. Gate offset: maximum distance to the ring centre when passing (opening radius 0.37&nbsp;m).
+        </caption>
+      </table>
     </div>
   </div>
 </section>
