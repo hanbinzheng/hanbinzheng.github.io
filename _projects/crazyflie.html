@@ -79,6 +79,9 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
       <strong>312 of 330</strong> races on the provided tracks, which it never saw in training, and 156 of 176 on random tracks, at
       0.36&nbsp;ms per control step with numpy only.
     </p>
+    <p>
+      Both controllers also fly a real Crazyflie&nbsp;2.1 through the lab's ring gates (videos below).
+    </p>
   </div>
 </section>
 
@@ -274,16 +277,16 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
       </div>
       <div class="pj-video-card">
         <h3>Real-World Deployment</h3>
-        <button class="pj-yt" type="button" data-id="USjj85GFt5I" aria-label="Play the MPCC deployment video">
-          <img src="{{ A }}poster_mpcc_deploy.jpg" alt="Lab with three ring gates on stands over blue floor mats, where the real Crazyflie flies the course" loading="lazy">
+        <button class="pj-yt" type="button" data-id="KVOC04H3I7k" aria-label="Play the MPCC deployment video">
+          <img src="{{ A }}poster_mpcc_deploy.jpg" alt="Lab with four ring gates on stands over blue floor mats, where the real Crazyflie flies the course" loading="lazy">
           <span class="play" aria-hidden="true"></span>
-          <span class="badge">MPCC deployment &middot; 0:45</span>
+          <span class="badge">MPCC deployment &middot; 0:42</span>
         </button>
         <div class="pj-video-links">
-          <a href="https://youtu.be/USjj85GFt5I"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a href="https://youtu.be/KVOC04H3I7k"><i class="fa-brands fa-youtube"></i> YouTube</a>
           <a href="https://b23.tv/Rr6j5d4"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
         </div>
-        <p>MPCC flying a real Crazyflie&nbsp;2.1 through the lab's ring gates.</p>
+        <p>MPCC flying a real Crazyflie&nbsp;2.1 through the lab's four ring gates: 19 gate passes in 32&nbsp;s (laps of 5.8&ndash;7.0&nbsp;s), 0.93&nbsp;ms per control step.</p>
       </div>
     </div>
   </div>
@@ -369,6 +372,19 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
           <a href="https://b23.tv/INTonYQ"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
         </div>
         <p>Recorded with the earlier version (an ensemble of five 64&times;64 networks); the green curve is the 2.8&nbsp;m of path the network sees.</p>
+      </div>
+      <div class="pj-video-card">
+        <h3>Real-World Deployment</h3>
+        <button class="pj-yt" type="button" data-id="mQDvIrkjPYo" aria-label="Play the learning-based controller deployment video">
+          <img src="{{ A }}poster_nn_deploy.jpg" alt="Lab with four ring gates on stands over blue floor mats, where the real Crazyflie flies the course with the neural tracker" loading="lazy">
+          <span class="play" aria-hidden="true"></span>
+          <span class="badge">NN tracker deployment &middot; 0:48</span>
+        </button>
+        <div class="pj-video-links">
+          <a href="https://youtu.be/mQDvIrkjPYo"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a href="https://b23.tv/rpTUZYs"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
+        </div>
+        <p>The distilled network on the same Crazyflie and course: 19 gate passes in 37.6&nbsp;s (laps of 7.4&nbsp;s), 0.35&nbsp;ms per control step.</p>
       </div>
     </div>
   </div>
