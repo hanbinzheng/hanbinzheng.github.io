@@ -550,7 +550,7 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   .pj-videos.rs-pair { grid-template-columns: 1fr 1fr; gap: 28px; max-width: none; margin-top: 18px; }
   .rs-pair .pj-track-tabs { margin: 0 0 12px; }
 </style>
-<section class="pj-section">
+<section class="pj-section" id="results">
   <div class="pj-container">
     <h2 class="pj-section-title">Results</h2>
     <div class="pj-text" style="max-width: var(--pj-text-width); margin: 0 auto 0">
@@ -660,40 +660,21 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
       </div>
     </div>
 
-    <div class="pj-text" style="max-width: var(--pj-text-width); margin: 8px auto 0">
-      <p>
-        In simulation, a network step takes 0.36&nbsp;ms against 0.95&nbsp;ms for MPCC, far below the 10&nbsp;ms control period, and both controllers
-        pass every gate within about 13&nbsp;cm of its centre.
-      </p>
-    </div>
-    <div class="pj-table-wrap">
-      <table class="pj-table">
-        <thead>
-          <tr>
-            <th>Controller</th>
-            <th>Params</th>
-            <th>Circle [s]</th>
-            <th>U-turn [s]</th>
-            <th>Lemniscate [s]</th>
-            <th>Step [ms]<br><span style="font-weight: 400; font-size: 12.5px">median / p99 / max</span></th>
-            <th>Gate offset [m]</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</td><td>&mdash;</td><td>25.60 &plusmn; 0.40</td><td>17.10 &plusmn; 0.18</td><td>25.87 &plusmn; 0.45</td><td>0.95 / 1.85 / 2.31</td><td>0.129</td></tr>
-          <tr class="is-best"><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>35k</td><td>26.56 &plusmn; 0.39</td><td>19.94 &plusmn; 0.13</td><td>29.59 &plusmn; 0.28</td><td>0.36 / 0.62 / 0.84</td><td>0.136</td></tr>
-        </tbody>
-        <caption>
-          Simulation, 10 runs per track. Lap: mean &plusmn; std of the 5-lap time. Step: one <code>compute_control</code> call on one core.
-          Gate offset: largest distance to the gate centre at a pass (half-width 0.2&nbsp;m).
-        </caption>
-      </table>
-    </div>
+
+    <figure class="pj-figure" style="margin-top: 30px">
+      <img class="only-light" src="{{ A }}deploy-topview-light.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie, five laps through four ring gates with MPCC and with the network, and the speed of both flights over time" loading="lazy">
+      <img class="only-dark" src="{{ A }}deploy-topview-dark.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie, five laps through four ring gates with MPCC and with the network, and the speed of both flights over time" loading="lazy">
+      <figcaption>
+        Motion-capture trajectories of the two flights in the videos above (Dec 5, 2026), five laps through four ring gates, with the speed over time.
+      </figcaption>
+    </figure>
   </div>
 </section>
 
 <!-- ================================================================ EVALUATION -->
 <style>
+  .pj-table.ms-table td, .pj-table.ms-table th { white-space: normal; text-align: left; vertical-align: top; }
+  .ms-ok { color: #2e9e5b; font-weight: 700; }
   .pj-table.ev-metrics td, .pj-table.ev-metrics th { white-space: normal; text-align: left; }
 </style>
 <section class="pj-section" id="evaluation">
@@ -789,32 +770,46 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     <div class="pj-text" style="max-width: var(--pj-text-width); margin: 0 auto 0">
       <p>
         With every stress test on at once, we sweep the speed command. MPCC stays between 83 and 93&nbsp;% at all speeds. The network is best at
-        0.8 (80&nbsp;%) and drops to about 60&nbsp;% at 0.9 and 1.0, which is why it races at 0.8, about 0.6&nbsp;s per lap slower than MPCC at full speed.
+        0.8 (80&nbsp;%) and drops to about 60&nbsp;% at 0.9 and 1.0, which is why it races at 0.8: going to 1.0 saves about 1&nbsp;s per lap but costs 17 points of success.
       </p>
     </div>
     <figure class="pj-figure">
       <img class="only-light" src="{{ A }}eval-speed-light.svg" alt="Success rate under all stress tests against speed command and against mean lap time, for MPCC and the distilled network" loading="lazy">
       <img class="only-dark" src="{{ A }}eval-speed-dark.svg" alt="Success rate under all stress tests against speed command and against mean lap time, for MPCC and the distilled network" loading="lazy">
       <figcaption>
-        All stress tests at once, 30 races per point; labels on the right give the speed command. Mean lap time over finished races.
+        All stress tests at once, 30 races per point. Left: success rate; right: mean lap time of the finished races.
       </figcaption>
     </figure>
 
-    <h3 class="pj-sub" style="text-align: center">From simulation to the real drone</h3>
-    <div class="pj-text" style="max-width: var(--pj-text-width); margin: 0 auto 0">
+    <h3 class="pj-sub" style="text-align: center">Computation and gate accuracy</h3>
+    <div class="pj-text" style="max-width: var(--pj-text-width); margin: 0 auto">
       <p>
-        On the real Crazyflie the step times match simulation (MPCC 0.87&nbsp;ms median against 0.95&nbsp;ms, the network 0.31&nbsp;ms against
-        0.36&nbsp;ms), no step came close to the 10&nbsp;ms period, and both controllers passed every ring within 12&nbsp;cm of its centre.
+        A network step takes about a third of an MPCC step, in simulation and on the drone, and neither comes close to the 10&nbsp;ms period.
+        Both pass every gate within 14&nbsp;cm of its centre; on the drone the network is closer because it flies slower.
       </p>
     </div>
-    <figure class="pj-figure">
-      <img class="only-light" src="{{ A }}deploy-topview-light.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie, five laps through four ring gates with MPCC and with the network, and the speed of both flights over time" loading="lazy">
-      <img class="only-dark" src="{{ A }}deploy-topview-dark.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie, five laps through four ring gates with MPCC and with the network, and the speed of both flights over time" loading="lazy">
-      <figcaption>
-        Motion-capture data of the real Crazyflie&nbsp;2.1 in the lab on Dec 5, 2026, five laps through four ring gates (the flights in the method videos above), from
-        take-off on the floor to the last gate. Each ring is drawn from above as its two sides; the opening between them is 0.74&nbsp;m wide.
-      </figcaption>
-    </figure>
+    <div class="pj-table-wrap" style="margin-top: 18px">
+      <table class="pj-table">
+        <thead>
+          <tr>
+            <th>Controller</th>
+            <th>Params</th>
+            <th>Circle [s]</th>
+            <th>U-turn [s]</th>
+            <th>Lemniscate [s]</th>
+            <th>Step [ms]<br><span style="font-weight: 400; font-size: 12.5px">median / p99 / max</span></th>
+            <th>Gate offset [m]</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</td><td>&mdash;</td><td>25.60 &plusmn; 0.40</td><td>17.10 &plusmn; 0.18</td><td>25.87 &plusmn; 0.45</td><td>0.95 / 1.85 / 2.31</td><td>0.129</td></tr>
+          <tr class="is-best"><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>35k</td><td>26.56 &plusmn; 0.39</td><td>19.94 &plusmn; 0.13</td><td>29.59 &plusmn; 0.28</td><td>0.36 / 0.62 / 0.84</td><td>0.136</td></tr>
+        </tbody>
+        <caption>
+          Simulation, 10 runs per track. Lap: mean &plusmn; std of the 5-lap time. Gate offset: largest distance to the gate centre at a pass.
+        </caption>
+      </table>
+    </div>
 
     <div class="pj-table-wrap">
       <table class="pj-table">
@@ -834,9 +829,24 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
           <tr><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>0.8</td><td>37.6</td><td>7.3&ndash;7.5</td><td>2.7</td><td>0.31 / 0.76 / 1.25</td><td>0.048</td></tr>
         </tbody>
         <caption>
-          One logged flight per controller, Dec 5, 2026. 5 laps: from the start command to the 20th gate pass, take-off included. Lap: laps 2&ndash;5.
-          Max speed: motion capture, 50&nbsp;ms average. Step: the whole <code>compute_control</code> call on the lab laptop. Gate offset: maximum distance to the ring centre when passing (opening radius 0.37&nbsp;m).
+          Real drone, one logged flight per controller. Lap: laps 2&ndash;5. Step: one <code>compute_control</code> call on the lab laptop.
+          Gate offset: largest distance to the ring centre at a pass (opening radius 0.37&nbsp;m).
         </caption>
+      </table>
+    </div>
+
+    <h3 class="pj-sub" style="text-align: center">Milestones</h3>
+    <div class="pj-table-wrap" style="margin: 18px auto 0; max-width: var(--pj-text-width)">
+      <table class="pj-table ms-table">
+        <thead><tr><th>Stage</th><th>Milestone</th><th></th><th>Evidence on this page</th></tr></thead>
+        <tbody>
+          <tr><td>Pitch</td><td>Project website published</td><td class="ms-ok">&#10003;</td><td>this page</td></tr>
+          <tr><td>Simulation</td><td>Attitude-based and state-based controllers</td><td class="ms-ok">&#10003;</td><td>MPCC and the distilled network (attitude); a state-mode position controller</td></tr>
+          <tr><td>Check-in</td><td>Successful simulation runs on the basic tracks</td><td class="ms-ok">&#10003;</td><td><a href="#results">simulation videos</a>: five laps on all three tracks</td></tr>
+          <tr><td>Check-in</td><td>Hardware deployment, with kill switch and stale-pose watchdog</td><td class="ms-ok">&#10003;</td><td><a href="#results">deployment videos</a>: five laps through four ring gates</td></tr>
+          <tr><td>Final</td><td>Simulation stress test: every listed challenge</td><td class="ms-ok">&#10003;</td><td><a href="#evaluation">stress tests</a>: MPCC 495/506, network 468/506</td></tr>
+          <tr><td>Final</td><td>Final race on the real drone</td><td class="ms-ok">&#10003;</td><td><a href="#final-demo">final demo</a>: three laps in 16.72&nbsp;s, no collisions</td></tr>
+        </tbody>
       </table>
     </div>
   </div>
