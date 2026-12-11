@@ -535,11 +535,251 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
         </p>
         <p>
           <strong>Data.</strong> Random tracks with 3&ndash;6 gates and 0&ndash;3 obstacles; each stress test is switched on at random per episode at 0.6,
-          1.0 or 1.25 times the README magnitude. Behaviour cloning on 600 episodes, then seven DAgger iterations of 400 episodes; a fifth of the
+          1.0 or 1.25 times the nominal magnitude. Behaviour cloning on 600 episodes, then seven DAgger iterations of 400 episodes; a fifth of the
           episodes are MPCC flights with correlated command noise (DART <a class="pj-cite" href="#ref-4">[4]</a>). The teacher flies with a random
           speed scale in [0.6, 1.0], which becomes a speed knob for the network at deployment.
         </p>
       </details>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ RESULTS -->
+<style>
+  /* Results: MPCC and the distilled network side by side */
+  .pj-videos.rs-pair { grid-template-columns: 1fr 1fr; gap: 28px; max-width: none; margin-top: 18px; }
+  .rs-pair .pj-track-tabs { margin: 0 0 12px; }
+</style>
+<section class="pj-section">
+  <div class="pj-container">
+    <h2 class="pj-section-title">Results</h2>
+    <div class="pj-text" style="max-width: var(--pj-text-width); margin: 0 auto 0">
+      <p>
+        Both controllers finish five collision-free laps on all three provided tracks in simulation, and five laps through the lab's ring gates on
+        the real Crazyflie&nbsp;2.1. MPCC is the faster of the two; the distilled network, which never saw these tracks in training, flies nearly the
+        same line with 2.6&times; less computation.
+      </p>
+    </div>
+
+    <div class="pj-videos rs-pair">
+      <div class="pj-video-card pj-track-card">
+        <h3>MPCC simulation</h3>
+        <div class="pj-demo-tabs pj-track-tabs" role="group" aria-label="Track of the MPCC simulation video">
+          <button type="button" aria-pressed="true" class="is-active" data-id="v31VatftSkQ" data-poster="poster_mpcc.jpg"
+            data-badge="MPCC &middot; 0:29" data-label="Play the MPCC simulation video on the Circle track"
+            data-alt="MuJoCo view of the drone flying the Circle track with MPCC">Circle</button>
+          <button type="button" aria-pressed="false" data-id="hWWDQnNzvGU" data-poster="poster_mpcc_uturn.jpg"
+            data-badge="MPCC &middot; 0:21" data-label="Play the MPCC simulation video on the U-turn track"
+            data-alt="MuJoCo view of the drone flying the U-turn track with MPCC">U-turn</button>
+          <button type="button" aria-pressed="false" data-id="-6vlLhPrjsI" data-poster="poster_mpcc_lemniscate.jpg"
+            data-badge="MPCC &middot; 0:29" data-label="Play the MPCC simulation video on the Lemniscate track"
+            data-alt="MuJoCo view of the drone flying the Lemniscate track with MPCC">Lemniscate</button>
+        </div>
+        <button class="pj-yt" type="button" data-id="v31VatftSkQ" aria-label="Play the MPCC simulation video on the Circle track">
+          <img src="{{ A }}poster_mpcc.jpg" alt="MuJoCo view of the drone flying the Circle track with MPCC" loading="lazy">
+          <span class="play" aria-hidden="true"></span>
+          <span class="badge">MPCC &middot; 0:29</span>
+        </button>
+        <div class="pj-video-links">
+          <a class="pj-link-yt" href="https://youtu.be/v31VatftSkQ"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a class="pj-link-bili" href="#" hidden><i class="fa-brands fa-bilibili"></i> Bilibili</a>
+        </div>
+      </div>
+      <div class="pj-video-card pj-track-card">
+        <h3>Distilled network simulation</h3>
+        <div class="pj-demo-tabs pj-track-tabs" role="group" aria-label="Track of the Distilled network simulation video">
+          <button type="button" aria-pressed="true" class="is-active" data-id="ZQCTbCbd2rc" data-poster="poster_nn_tracker.jpg"
+            data-badge="Distilled network &middot; 0:30" data-label="Play the Distilled network simulation video on the Circle track"
+            data-alt="MuJoCo view of the drone flying the Circle track with the distilled network">Circle</button>
+          <button type="button" aria-pressed="false" data-id="ROzekJz4ynQ" data-poster="poster_nn_uturn.jpg"
+            data-badge="Distilled network &middot; 0:23" data-label="Play the Distilled network simulation video on the U-turn track"
+            data-alt="MuJoCo view of the drone flying the U-turn track with the distilled network">U-turn</button>
+          <button type="button" aria-pressed="false" data-id="mKastQ5gPOI" data-poster="poster_nn_lemniscate.jpg"
+            data-badge="Distilled network &middot; 0:33" data-label="Play the Distilled network simulation video on the Lemniscate track"
+            data-alt="MuJoCo view of the drone flying the Lemniscate track with the distilled network">Lemniscate</button>
+        </div>
+        <button class="pj-yt" type="button" data-id="ZQCTbCbd2rc" aria-label="Play the Distilled network simulation video on the Circle track">
+          <img src="{{ A }}poster_nn_tracker.jpg" alt="MuJoCo view of the drone flying the Circle track with the distilled network" loading="lazy">
+          <span class="play" aria-hidden="true"></span>
+          <span class="badge">Distilled network &middot; 0:30</span>
+        </button>
+        <div class="pj-video-links">
+          <a class="pj-link-yt" href="https://youtu.be/ZQCTbCbd2rc"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a class="pj-link-bili" href="#" hidden><i class="fa-brands fa-bilibili"></i> Bilibili</a>
+        </div>
+      </div>
+    </div>
+    <p class="pj-caption" style="text-align: center">Annotated simulation runs: five laps on each of the three provided tracks.</p>
+
+    <div class="pj-text" style="max-width: var(--pj-text-width); margin: 30px auto 0">
+      <p>
+        Seen from above, the two controllers fly almost the same line through every gate. The network is 4&ndash;17&nbsp;% slower per lap because it
+        runs at speed command 0.8, which we chose to keep a safety margin; at full speed it is clearly less safe than MPCC.
+      </p>
+    </div>
+
+    <figure class="pj-figure" style="margin-top: 30px">
+      <img class="only-light" src="{{ A }}topview-light.svg" alt="Top views of five-lap flights on the circle, U-turn and lemniscate tracks; the MPCC and network trajectories nearly coincide" loading="lazy">
+      <img class="only-dark" src="{{ A }}topview-dark.svg" alt="Top views of five-lap flights on the circle, U-turn and lemniscate tracks; the MPCC and network trajectories nearly coincide" loading="lazy">
+      <figcaption>
+        Five laps on each provided track in simulation, top view. <strong>Blue</strong>: MPCC at full speed; <strong>orange</strong>: the distilled
+        network at speed 0.8, on tracks it never saw in training.
+      </figcaption>
+    </figure>
+
+    <h3 class="pj-sub" style="text-align: center">Real-world deployment</h3>
+    <div class="pj-text" style="max-width: var(--pj-text-width); margin: 0 auto 0">
+      <p>
+        The same controllers fly the real drone. MPCC finishes five laps through the four ring gates in 32.0&nbsp;s from take-off, with laps of
+        5.8&ndash;7.0&nbsp;s and speeds up to 3.1&nbsp;m/s; the network takes 37.6&nbsp;s, with laps of 7.3&ndash;7.5&nbsp;s.
+      </p>
+    </div>
+    <div class="pj-videos rs-pair" style="margin-bottom: 34px">
+      <div class="pj-video-card">
+        <h3>MPCC</h3>
+        <button class="pj-yt" type="button" data-id="XhairU42S1o" aria-label="Play the MPCC deployment video">
+          <img src="{{ A }}poster_mpcc_deploy.jpg" alt="Lab with four ring gates on stands over blue floor mats, where the real Crazyflie flies the course" loading="lazy">
+          <span class="play" aria-hidden="true"></span>
+          <span class="badge">MPCC &middot; 0:48</span>
+        </button>
+        <div class="pj-video-links">
+          <a class="pj-link-yt" href="https://youtu.be/XhairU42S1o"><i class="fa-brands fa-youtube"></i> YouTube</a>
+        </div>
+      </div>
+      <div class="pj-video-card">
+        <h3>Distilled network</h3>
+        <button class="pj-yt" type="button" data-id="VEDSluOzLVg" aria-label="Play the distilled-network deployment video">
+          <img src="{{ A }}poster_nn_deploy.jpg" alt="Lab with four ring gates on stands over blue floor mats, where the real Crazyflie flies the course with the distilled network" loading="lazy">
+          <span class="play" aria-hidden="true"></span>
+          <span class="badge">Distilled network &middot; 0:54</span>
+        </button>
+        <div class="pj-video-links">
+          <a class="pj-link-yt" href="https://youtu.be/VEDSluOzLVg"><i class="fa-brands fa-youtube"></i> YouTube</a>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="pj-text" style="max-width: var(--pj-text-width); margin: 8px auto 0">
+      <p>
+        In simulation, a network step takes 0.36&nbsp;ms against 0.95&nbsp;ms for MPCC, far below the 10&nbsp;ms control period, and both controllers
+        pass every gate within about 13&nbsp;cm of its centre.
+      </p>
+    </div>
+    <div class="pj-table-wrap">
+      <table class="pj-table">
+        <thead>
+          <tr>
+            <th>Controller</th>
+            <th>Params</th>
+            <th>Circle [s]</th>
+            <th>U-turn [s]</th>
+            <th>Lemniscate [s]</th>
+            <th>Step [ms]<br><span style="font-weight: 400; font-size: 12.5px">median / p99 / max</span></th>
+            <th>Gate offset [m]</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</td><td>&mdash;</td><td>25.60 &plusmn; 0.40</td><td>17.10 &plusmn; 0.18</td><td>25.87 &plusmn; 0.45</td><td>0.95 / 1.85 / 2.31</td><td>0.129</td></tr>
+          <tr class="is-best"><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>35k</td><td>26.56 &plusmn; 0.39</td><td>19.94 &plusmn; 0.13</td><td>29.59 &plusmn; 0.28</td><td>0.36 / 0.62 / 0.84</td><td>0.136</td></tr>
+        </tbody>
+        <caption>
+          Simulation, 10 runs per track. Lap: mean &plusmn; std of the 5-lap time. Step: one <code>compute_control</code> call on one core.
+          Gate offset: largest distance to the gate centre at a pass (half-width 0.2&nbsp;m).
+        </caption>
+      </table>
+    </div>
+
+    <h3 class="pj-sub" style="text-align: center">Stress tests in simulation</h3>
+    <div class="pj-table-wrap is-text">
+      <table class="pj-table">
+        <thead>
+          <tr>
+            <th rowspan="2">Condition</th>
+            <th colspan="2">Provided tracks (of 30)</th>
+            <th colspan="2">Random test tracks (of 16)</th>
+          </tr>
+          <tr>
+            <th><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</th>
+            <th><span class="swatch" style="background: var(--pj-accent-2)"></span>Network</th>
+            <th><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</th>
+            <th><span class="swatch" style="background: var(--pj-accent-2)"></span>Network</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>base</td><td>30</td><td>30</td><td>16</td><td>16</td></tr>
+          <tr><td>start</td><td>30</td><td>30</td><td>16</td><td>16</td></tr>
+          <tr><td>shift</td><td>30</td><td><strong>29</strong></td><td><strong>15</strong></td><td><strong>12</strong></td></tr>
+          <tr><td>obstacle</td><td>30</td><td>30</td><td>16</td><td>16</td></tr>
+          <tr><td>wind</td><td>30</td><td>30</td><td>16</td><td><strong>15</strong></td></tr>
+          <tr><td>impulse</td><td><strong>28</strong></td><td><strong>29</strong></td><td><strong>15</strong></td><td><strong>15</strong></td></tr>
+          <tr><td>battery</td><td>30</td><td>30</td><td>16</td><td><strong>15</strong></td></tr>
+          <tr><td>motor</td><td>30</td><td>30</td><td>16</td><td>16</td></tr>
+          <tr><td>shift+sensor</td><td>30</td><td><strong>29</strong></td><td><strong>15</strong></td><td><strong>12</strong></td></tr>
+          <tr><td>all</td><td><strong>26</strong></td><td><strong>24</strong></td><td><strong>14</strong></td><td><strong>9</strong></td></tr>
+          <tr><td>envrandom</td><td>30</td><td><strong>21</strong></td><td>16</td><td><strong>14</strong></td></tr>
+          <tr class="is-best"><td>total</td><td>324/330</td><td>312/330</td><td>171/176</td><td>156/176</td></tr>
+        </tbody>
+        <caption>
+          Races finished without any contact. Provided tracks: 3 tracks &times; 10 seeds, 5 laps; random: 16 held-out tracks, 3 laps.
+          MPCC at full speed, network at speed 0.8.
+        </caption>
+      </table>
+    </div>
+
+    <div class="pj-narrow pj-text" style="margin: 26px auto 0; padding: 0">
+      <ul>
+        <li>
+          <strong>Every MPCC failure on the provided tracks followed a collision impulse.</strong> All six crashes (two <em>impulse</em> races on the circle,
+          four <em>all</em> races on the lemniscate) happen 0.13&ndash;0.48&nbsp;s after a 0.4&nbsp;N push that arrives just before a gate at 1.8&ndash;2.7&nbsp;m/s;
+          the push changes the velocity by about 0.47&nbsp;m/s and the drone grazes an inner plate of the opening (1.5&ndash;7.5&nbsp;mm penetration). With 13&nbsp;cm
+          of margin and a few tenths of a second left, a nominal MPC cannot recover; every other single stress condition is 30/30.
+        </li>
+        <li>
+          <strong>The network is almost as safe on unseen tracks.</strong> On the provided tracks it passes every single stress condition at least 29 of 30
+          times; it loses ground with all stresses at once (24/30) and on the environment's random layouts (21/30), a kind of reference it was never trained on.
+          On random tracks its failures concentrate on a few tight layouts with shifted gates revealed late.
+        </li>
+        <li>
+          <strong>Cost and speed.</strong> The network needs 2.6&times; less time per step than MPCC and no solver; no step of either controller came
+          close to the 3&nbsp;ms budget we set ourselves (worst: 2.3&nbsp;ms for MPCC, 0.8&nbsp;ms for the network). At its default speed command 0.8 its laps are
+          4&ndash;17&nbsp;% slower; at full speed it is clearly less safe than MPCC, so we trade lap time for margin.
+        </li>
+      </ul>
+    </div>
+
+    <h3 class="pj-sub" style="text-align: center">Real-world flight data</h3>
+    <figure class="pj-figure">
+      <img class="only-light" src="{{ A }}deploy-topview-light.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie, five laps through four ring gates with MPCC and with the network, and the speed of both flights over time" loading="lazy">
+      <img class="only-dark" src="{{ A }}deploy-topview-dark.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie, five laps through four ring gates with MPCC and with the network, and the speed of both flights over time" loading="lazy">
+      <figcaption>
+        Motion-capture data of the real Crazyflie&nbsp;2.1 in the lab on Dec 5, 2026, five laps through four ring gates (the flights in the method videos above), from
+        take-off on the floor to the last gate. Each ring is drawn from above as its two sides; the opening between them is 0.74&nbsp;m wide.
+      </figcaption>
+    </figure>
+
+    <div class="pj-table-wrap">
+      <table class="pj-table">
+        <thead>
+          <tr>
+            <th>Controller</th>
+            <th>Speed command</th>
+            <th>5 laps [s]</th>
+            <th>Lap [s]</th>
+            <th>Max speed [m/s]</th>
+            <th>Step [ms]<br><span style="font-weight: 400; font-size: 12.5px">median / p99 / max</span></th>
+            <th>Gate offset [m]</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="is-best"><td><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</td><td>1.0</td><td>32.0</td><td>5.8&ndash;7.0</td><td>3.1</td><td>0.87 / 1.75 / 2.45</td><td>0.112</td></tr>
+          <tr><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>0.8</td><td>37.6</td><td>7.3&ndash;7.5</td><td>2.7</td><td>0.31 / 0.76 / 1.25</td><td>0.048</td></tr>
+        </tbody>
+        <caption>
+          One logged flight per controller, Dec 5, 2026. 5 laps: from the start command to the 20th gate pass, take-off included. Lap: laps 2&ndash;5.
+          Max speed: motion capture, 50&nbsp;ms average. Step: the whole <code>compute_control</code> call on the lab laptop. Gate offset: maximum distance to the ring centre when passing (opening radius 0.37&nbsp;m).
+        </caption>
+      </table>
     </div>
   </div>
 </section>
@@ -644,222 +884,6 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
         <caption>
           Tight turns are covered by the U-turn track and the random tracks. Each condition is run with 10 seeds on each provided track (5 laps) and on
           16 held-out random tracks (3 laps): 330 + 176 = 506 races per controller.
-        </caption>
-      </table>
-    </div>
-  </div>
-</section>
-
-<!-- ================================================================ RESULTS -->
-<section class="pj-section">
-  <div class="pj-container">
-    <h2 class="pj-section-title">Results</h2>
-
-    <h3 class="pj-sub" style="text-align: center">MPCC</h3>
-    <div class="pj-videos" id="videos">
-      <div class="pj-video-card pj-track-card">
-        <h3>Simulation</h3>
-        <div class="pj-demo-tabs pj-track-tabs" role="group" aria-label="Track of the MPCC simulation video">
-          <button type="button" aria-pressed="false" data-id="JWMavu1DQNM" data-poster="poster_mpcc_uturn.jpg"
-            data-badge="MPCC simulation &middot; 0:28" data-label="Play the MPCC simulation video on the U-turn track"
-            data-alt="MuJoCo view of the drone flying the U-turn track's hairpins with its MPC prediction drawn as dots">U-turn</button>
-          <button type="button" aria-pressed="true" class="is-active" data-id="E5Mg6_XzqIM" data-poster="poster_mpcc.jpg"
-            data-badge="MPCC simulation &middot; 0:36" data-label="Play the MPCC simulation video" data-bili="https://b23.tv/2BIfKiX"
-            data-alt="MuJoCo view of the drone flying through orange gates with its MPC prediction drawn as dots">Circle</button>
-          <button type="button" aria-pressed="false" data-id="NxaPZHtl0c0" data-poster="poster_mpcc_lemniscate.jpg"
-            data-badge="MPCC simulation &middot; 0:36" data-label="Play the MPCC simulation video on the lemniscate track"
-            data-alt="MuJoCo view of the drone flying the figure-eight lemniscate track with its MPC prediction drawn as dots">Lemniscate</button>
-        </div>
-        <button class="pj-yt" type="button" data-id="E5Mg6_XzqIM" aria-label="Play the MPCC simulation video">
-          <img src="{{ A }}poster_mpcc.jpg" alt="MuJoCo view of the drone flying through orange gates with its MPC prediction drawn as dots" loading="lazy">
-          <span class="play" aria-hidden="true"></span>
-          <span class="badge">MPCC simulation &middot; 0:36</span>
-        </button>
-        <div class="pj-video-links">
-          <a class="pj-link-yt" href="https://youtu.be/E5Mg6_XzqIM"><i class="fa-brands fa-youtube"></i> YouTube</a>
-          <a class="pj-link-bili" href="https://b23.tv/2BIfKiX"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
-        </div>
-        <p>acados SQP-RTI at 100&nbsp;Hz; the orange dots are the 25-stage, 1&nbsp;s prediction.</p>
-      </div>
-      <div class="pj-video-card">
-        <h3>Real-World Deployment</h3>
-        <button class="pj-yt" type="button" data-id="KVOC04H3I7k" aria-label="Play the MPCC deployment video">
-          <img src="{{ A }}poster_mpcc_deploy.jpg" alt="Lab with four ring gates on stands over blue floor mats, where the real Crazyflie flies the course" loading="lazy">
-          <span class="play" aria-hidden="true"></span>
-          <span class="badge">MPCC deployment &middot; 0:42</span>
-        </button>
-        <div class="pj-video-links">
-          <a href="https://youtu.be/KVOC04H3I7k"><i class="fa-brands fa-youtube"></i> YouTube</a>
-          <a href="https://b23.tv/Rr6j5d4"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
-        </div>
-        <p>MPCC flying a real Crazyflie&nbsp;2.1 five laps through the lab's four ring gates in 32.0&nbsp;s from take-off to the last gate (laps of 5.8&ndash;7.0&nbsp;s).</p>
-      </div>
-    </div>
-
-    <h3 class="pj-sub" style="text-align: center">Distilled network</h3>
-    <div class="pj-videos" style="margin-bottom: 34px">
-      <div class="pj-video-card pj-track-card">
-        <h3>Simulation</h3>
-        <div class="pj-demo-tabs pj-track-tabs" role="group" aria-label="Track of the NN tracker simulation video">
-          <button type="button" aria-pressed="false" data-id="DPI_mSdA5hw" data-poster="poster_nn_uturn.jpg"
-            data-badge="NN tracker simulation &middot; 0:29" data-label="Play the learning-based controller simulation video on the U-turn track"
-            data-alt="MuJoCo view of the drone flying the U-turn track's hairpins with the path ahead drawn in green">U-turn</button>
-          <button type="button" aria-pressed="true" class="is-active" data-id="CASnObq0pI8" data-poster="poster_nn_tracker.jpg"
-            data-badge="NN tracker simulation &middot; 0:35" data-label="Play the learning-based controller simulation video" data-bili="https://b23.tv/INTonYQ"
-            data-alt="MuJoCo view of the drone flying through orange gates with the path ahead drawn in green">Circle</button>
-          <button type="button" aria-pressed="false" data-id="wqQxFQbaLwc" data-poster="poster_nn_lemniscate.jpg"
-            data-badge="NN tracker simulation &middot; 0:38" data-label="Play the learning-based controller simulation video on the lemniscate track"
-            data-alt="MuJoCo view of the drone flying the figure-eight lemniscate track with the path ahead drawn in green">Lemniscate</button>
-        </div>
-        <button class="pj-yt" type="button" data-id="CASnObq0pI8" aria-label="Play the learning-based controller simulation video">
-          <img src="{{ A }}poster_nn_tracker.jpg" alt="MuJoCo view of the drone flying through orange gates with the path ahead drawn in green" loading="lazy">
-          <span class="play" aria-hidden="true"></span>
-          <span class="badge">NN tracker simulation &middot; 0:35</span>
-        </button>
-        <div class="pj-video-links">
-          <a class="pj-link-yt" href="https://youtu.be/CASnObq0pI8"><i class="fa-brands fa-youtube"></i> YouTube</a>
-          <a class="pj-link-bili" href="https://b23.tv/INTonYQ"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
-        </div>
-        <p>The green curve is the 2.8&nbsp;m of path the network sees.</p>
-      </div>
-      <div class="pj-video-card">
-        <h3>Real-World Deployment</h3>
-        <button class="pj-yt" type="button" data-id="mQDvIrkjPYo" aria-label="Play the learning-based controller deployment video">
-          <img src="{{ A }}poster_nn_deploy.jpg" alt="Lab with four ring gates on stands over blue floor mats, where the real Crazyflie flies the course with the neural tracker" loading="lazy">
-          <span class="play" aria-hidden="true"></span>
-          <span class="badge">NN tracker deployment &middot; 0:48</span>
-        </button>
-        <div class="pj-video-links">
-          <a href="https://youtu.be/mQDvIrkjPYo"><i class="fa-brands fa-youtube"></i> YouTube</a>
-          <a href="https://b23.tv/rpTUZYs"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
-        </div>
-        <p>The distilled network on the same Crazyflie and course: five laps in 37.6&nbsp;s from take-off to the last gate (laps of 7.3&ndash;7.5&nbsp;s).</p>
-      </div>
-    </div>
-
-    <figure class="pj-figure">
-      <img class="only-light" src="{{ A }}topview-light.svg" alt="Top views of five-lap flights on the circle, U-turn and lemniscate tracks; the MPCC and network trajectories nearly coincide" loading="lazy">
-      <img class="only-dark" src="{{ A }}topview-dark.svg" alt="Top views of five-lap flights on the circle, U-turn and lemniscate tracks; the MPCC and network trajectories nearly coincide" loading="lazy">
-      <figcaption>
-        Five laps on each provided track (top view, same seed, default disturbances). <strong>Blue</strong>: MPCC at full speed. <strong>Orange</strong>: the
-        distilled network at speed 0.8, which has never seen these tracks. Gate frames are drawn with the crossing direction as an arrow; &times; marks an
-        obstacle.
-      </figcaption>
-    </figure>
-
-    <h3 class="pj-sub" style="text-align: center">README stress tests</h3>
-    <div class="pj-table-wrap is-text">
-      <table class="pj-table">
-        <thead>
-          <tr>
-            <th rowspan="2">Condition</th>
-            <th colspan="2">Provided tracks (of 30)</th>
-            <th colspan="2">Random test tracks (of 16)</th>
-          </tr>
-          <tr>
-            <th><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</th>
-            <th><span class="swatch" style="background: var(--pj-accent-2)"></span>Network</th>
-            <th><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</th>
-            <th><span class="swatch" style="background: var(--pj-accent-2)"></span>Network</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>base</td><td>30</td><td>30</td><td>16</td><td>16</td></tr>
-          <tr><td>start</td><td>30</td><td>30</td><td>16</td><td>16</td></tr>
-          <tr><td>shift</td><td>30</td><td><strong>29</strong></td><td><strong>15</strong></td><td><strong>12</strong></td></tr>
-          <tr><td>obstacle</td><td>30</td><td>30</td><td>16</td><td>16</td></tr>
-          <tr><td>wind</td><td>30</td><td>30</td><td>16</td><td><strong>15</strong></td></tr>
-          <tr><td>impulse</td><td><strong>28</strong></td><td><strong>29</strong></td><td><strong>15</strong></td><td><strong>15</strong></td></tr>
-          <tr><td>battery</td><td>30</td><td>30</td><td>16</td><td><strong>15</strong></td></tr>
-          <tr><td>motor</td><td>30</td><td>30</td><td>16</td><td>16</td></tr>
-          <tr><td>shift+sensor</td><td>30</td><td><strong>29</strong></td><td><strong>15</strong></td><td><strong>12</strong></td></tr>
-          <tr><td>all</td><td><strong>26</strong></td><td><strong>24</strong></td><td><strong>14</strong></td><td><strong>9</strong></td></tr>
-          <tr><td>envrandom</td><td>30</td><td><strong>21</strong></td><td>16</td><td><strong>14</strong></td></tr>
-          <tr class="is-best"><td>total</td><td>324/330</td><td>312/330</td><td>171/176</td><td>156/176</td></tr>
-        </tbody>
-        <caption>
-          Races finished without any contact. Provided tracks: 3 tracks &times; 10 seeds, 5 laps; random: 16 held-out tracks, 3 laps.
-          MPCC at full speed, network at speed 0.8.
-        </caption>
-      </table>
-    </div>
-
-    <h3 class="pj-sub" style="text-align: center">Lap times and computation</h3>
-    <div class="pj-table-wrap">
-      <table class="pj-table">
-        <thead>
-          <tr>
-            <th>Controller</th>
-            <th>Params</th>
-            <th>Circle [s]</th>
-            <th>U-turn [s]</th>
-            <th>Lemniscate [s]</th>
-            <th>Step [ms]<br><span style="font-weight: 400; font-size: 12.5px">median / p99 / max</span></th>
-            <th>Gate offset [m]</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</td><td>&mdash;</td><td>25.60 &plusmn; 0.40</td><td>17.10 &plusmn; 0.18</td><td>25.87 &plusmn; 0.45</td><td>0.95 / 1.85 / 2.31</td><td>0.129</td></tr>
-          <tr class="is-best"><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>35k</td><td>26.56 &plusmn; 0.39</td><td>19.94 &plusmn; 0.13</td><td>29.59 &plusmn; 0.28</td><td>0.36 / 0.62 / 0.84</td><td>0.136</td></tr>
-        </tbody>
-        <caption>
-          Lap time: mean &plusmn; std of the 5-lap time over 10 <em>base</em> runs. Step: the whole <code>compute_control</code> call on one core.
-          Gate offset: maximum distance to the gate centre when passing a gate (opening half-width 0.2&nbsp;m).
-        </caption>
-      </table>
-    </div>
-
-    <div class="pj-narrow pj-text" style="margin: 26px auto 0; padding: 0">
-      <ul>
-        <li>
-          <strong>Every MPCC failure on the provided tracks followed a collision impulse.</strong> All six crashes (two <em>impulse</em> races on the circle,
-          four <em>all</em> races on the lemniscate) happen 0.13&ndash;0.48&nbsp;s after a 0.4&nbsp;N push that arrives just before a gate at 1.8&ndash;2.7&nbsp;m/s;
-          the push changes the velocity by about 0.47&nbsp;m/s and the drone grazes an inner plate of the opening (1.5&ndash;7.5&nbsp;mm penetration). With 13&nbsp;cm
-          of margin and a few tenths of a second left, a nominal MPC cannot recover; every other single README condition is 30/30.
-        </li>
-        <li>
-          <strong>The network is almost as safe on unseen tracks.</strong> On the provided tracks it passes every single README condition at least 29 of 30
-          times; it loses ground with all stresses at once (24/30) and on the environment's random layouts (21/30), a kind of reference it was never trained on.
-          On random tracks its failures concentrate on a few tight layouts with shifted gates revealed late.
-        </li>
-        <li>
-          <strong>Cost and speed.</strong> The network needs 2.6&times; less time per step than MPCC and no solver; no step of either controller came
-          close to the 3&nbsp;ms budget we set ourselves (worst: 2.3&nbsp;ms for MPCC, 0.8&nbsp;ms for the network). At its default speed command 0.8 its laps are
-          4&ndash;17&nbsp;% slower; at full speed it is clearly less safe than MPCC, so we trade lap time for margin.
-        </li>
-      </ul>
-    </div>
-
-    <h3 class="pj-sub" style="text-align: center">Real-world deployment</h3>
-    <figure class="pj-figure">
-      <img class="only-light" src="{{ A }}deploy-topview-light.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie, five laps through four ring gates with MPCC and with the network, and the speed of both flights over time" loading="lazy">
-      <img class="only-dark" src="{{ A }}deploy-topview-dark.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie, five laps through four ring gates with MPCC and with the network, and the speed of both flights over time" loading="lazy">
-      <figcaption>
-        Motion-capture data of the real Crazyflie&nbsp;2.1 in the lab on Dec 5, 2026, five laps through four ring gates (the flights in the method videos above), from
-        take-off on the floor to the last gate. Each ring is drawn from above as its two sides; the opening between them is 0.74&nbsp;m wide.
-      </figcaption>
-    </figure>
-
-    <div class="pj-table-wrap">
-      <table class="pj-table">
-        <thead>
-          <tr>
-            <th>Controller</th>
-            <th>Speed command</th>
-            <th>5 laps [s]</th>
-            <th>Lap [s]</th>
-            <th>Max speed [m/s]</th>
-            <th>Step [ms]<br><span style="font-weight: 400; font-size: 12.5px">median / p99 / max</span></th>
-            <th>Gate offset [m]</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="is-best"><td><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</td><td>1.0</td><td>32.0</td><td>5.8&ndash;7.0</td><td>3.1</td><td>0.87 / 1.75 / 2.45</td><td>0.112</td></tr>
-          <tr><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>0.8</td><td>37.6</td><td>7.3&ndash;7.5</td><td>2.7</td><td>0.31 / 0.76 / 1.25</td><td>0.048</td></tr>
-        </tbody>
-        <caption>
-          One logged flight per controller, Dec 5, 2026. 5 laps: from the start command to the 20th gate pass, take-off included. Lap: laps 2&ndash;5.
-          Max speed: motion capture, 50&nbsp;ms average. Step: the whole <code>compute_control</code> call on the lab laptop. Gate offset: maximum distance to the ring centre when passing (opening radius 0.37&nbsp;m).
         </caption>
       </table>
     </div>
