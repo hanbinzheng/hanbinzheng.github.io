@@ -40,9 +40,6 @@ def main(team_repo: str) -> None:
       <a href="./">ECE 484 &middot; Team ZJUI Meta</a>
       {toggle}
     </div>
-    <ul class="site-menu">
-      <li><a href="{CODE_URL}" target="_blank" rel="noopener">code</a></li>
-    </ul>
   </nav>
 </header>'''
     html = html[:head_start] + team_header + html[head_end:]
