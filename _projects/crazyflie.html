@@ -54,6 +54,46 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   </div>
 </section>
 
+<!-- ================================================================ FINAL DEMO -->
+<section class="pj-section" id="final-demo">
+  <div class="pj-container">
+    <h2 class="pj-section-title">Final Demo</h2>
+    <p class="pj-caption" style="margin-top: -8px; text-align: center">
+      MPCC on a real Crazyflie&nbsp;2.1: three laps through the lab's four ring gates, then back onto its take-off spot.
+    </p>
+
+    <div class="pj-videos" style="margin-top: 22px">
+      <div class="pj-video-card">
+        <button class="pj-yt" type="button" data-id="QPrwVI7I2ZM" aria-label="Play the final demo video">
+          <img src="{{ A }}poster_final_demo.jpg" alt="Lab with four ring gates on stands over blue floor mats, one of them raised to 1.4 m, where the real Crazyflie flies the final demo" loading="lazy">
+          <span class="play" aria-hidden="true"></span>
+          <span class="badge">MPCC final demo &middot; 0:18</span>
+        </button>
+        <div class="pj-video-links">
+          <a href="https://youtu.be/QPrwVI7I2ZM"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a href="https://b23.tv/w9y7aDE"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="pj-stats" style="grid-template-columns: repeat(3, 1fr); max-width: var(--pj-text-width); margin: 30px auto 0">
+      <div class="pj-stat"><span class="num">16.72&nbsp;s</span><span class="label">From the start command to landing: 3 laps, the return flight and the landing</span></div>
+      <div class="pj-stat"><span class="num">5.06&nbsp;s</span><span class="label">Mean lap through the four ring gates (5.05&ndash;5.08&nbsp;s)</span></div>
+      <div class="pj-stat"><span class="num">4.0&nbsp;m/s</span><span class="label">Peak speed (motion capture, 50&nbsp;ms average)</span></div>
+    </div>
+
+    <figure class="pj-figure" style="margin-top: 30px">
+      <img class="only-light" src="{{ A }}final-demo-light.svg" alt="Left: top view of the final demo flight, three laps through four ring gates coloured by speed, and the dashed return path to the take-off spot. Right: speed over time, up to 4.0 m/s, with the three laps and the return and landing marked" loading="lazy">
+      <img class="only-dark" src="{{ A }}final-demo-dark.svg" alt="Left: top view of the final demo flight, three laps through four ring gates coloured by speed, and the dashed return path to the take-off spot. Right: speed over time, up to 4.0 m/s, with the three laps and the return and landing marked" loading="lazy">
+      <figcaption>
+        Motion-capture data of the final demo (G3 at 1.40&nbsp;m, the others at about 0.8&nbsp;m; ticks mark the gate passes). The race takes
+        <strong>14.58&nbsp;s</strong> to the 12th gate pass, every gate crossed within 0.19&nbsp;m of the ring centre (opening radius 0.37&nbsp;m);
+        the return flight and landing take 2.1&nbsp;s more. MPCC step: 0.99&nbsp;ms median, 2.22&nbsp;ms max.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
 <!-- ================================================================ ABSTRACT -->
 <section class="pj-section">
   <div class="pj-container pj-narrow pj-text">
@@ -80,7 +120,9 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
       0.36&nbsp;ms per control step with numpy only.
     </p>
     <p>
-      Both controllers also fly a real Crazyflie&nbsp;2.1 through the lab's ring gates (videos below).
+      Both controllers also fly a real Crazyflie&nbsp;2.1 through the lab's ring gates (videos below). In the <a href="#final-demo">final demo</a>,
+      the MPCC flies three laps through four ring gates, one of them raised to 1.4&nbsp;m, and lands back on its take-off spot
+      <strong>16.72&nbsp;s</strong> after the start command, with laps of 5.06&nbsp;s and speeds up to 4.0&nbsp;m/s.
     </p>
   </div>
 </section>
@@ -490,10 +532,10 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
 
     <h3 class="pj-sub" style="text-align: center">Real-world deployment</h3>
     <figure class="pj-figure">
-      <img class="only-light" src="{{ A }}deploy-topview-light.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie: five laps through four ring gates with MPCC and with the network" loading="lazy">
-      <img class="only-dark" src="{{ A }}deploy-topview-dark.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie: five laps through four ring gates with MPCC and with the network" loading="lazy">
+      <img class="only-light" src="{{ A }}deploy-topview-light.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie, five laps through four ring gates with MPCC and with the network, and the speed of both flights over time" loading="lazy">
+      <img class="only-dark" src="{{ A }}deploy-topview-dark.svg" alt="Top views of the motion-capture trajectories of the real Crazyflie, five laps through four ring gates with MPCC and with the network, and the speed of both flights over time" loading="lazy">
       <figcaption>
-        Motion-capture trajectories of the real Crazyflie&nbsp;2.1 in the lab, five laps through four ring gates (the flights in the videos above), from
+        Motion-capture data of the real Crazyflie&nbsp;2.1 in the lab on Dec 5, 2026, five laps through four ring gates (the flights in the method videos above), from
         take-off on the floor to the last gate. Each ring is drawn from above as its two sides; the opening between them is 0.74&nbsp;m wide.
       </figcaption>
     </figure>
@@ -512,12 +554,12 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
           </tr>
         </thead>
         <tbody>
-          <tr class="is-best"><td><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</td><td>1.0</td><td>32.0</td><td>5.8&ndash;7.0</td><td>3.4</td><td>0.87 / 1.75 / 2.45</td><td>0.112</td></tr>
-          <tr><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>0.8</td><td>37.6</td><td>7.3&ndash;7.5</td><td>3.0</td><td>0.31 / 0.76 / 1.25</td><td>0.048</td></tr>
+          <tr class="is-best"><td><span class="swatch" style="background: var(--pj-accent)"></span>MPCC</td><td>1.0</td><td>32.0</td><td>5.8&ndash;7.0</td><td>3.1</td><td>0.87 / 1.75 / 2.45</td><td>0.112</td></tr>
+          <tr><td><span class="swatch" style="background: var(--pj-accent-2)"></span>Network (ours)</td><td>0.8</td><td>37.6</td><td>7.3&ndash;7.5</td><td>2.7</td><td>0.31 / 0.76 / 1.25</td><td>0.048</td></tr>
         </tbody>
         <caption>
-          One logged flight per controller. 5 laps: from the start command to the 20th gate pass, take-off included. Lap: laps 2&ndash;5.
-          Step: the whole <code>compute_control</code> call on the lab laptop. Gate offset: maximum distance to the ring centre when passing (opening radius 0.37&nbsp;m).
+          One logged flight per controller, Dec 5, 2026. 5 laps: from the start command to the 20th gate pass, take-off included. Lap: laps 2&ndash;5.
+          Max speed: motion capture, 50&nbsp;ms average. Step: the whole <code>compute_control</code> call on the lab laptop. Gate offset: maximum distance to the ring centre when passing (opening radius 0.37&nbsp;m).
         </caption>
       </table>
     </div>
