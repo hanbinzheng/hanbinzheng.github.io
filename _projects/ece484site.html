@@ -159,8 +159,8 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     <div class="pj-text" style="max-width: var(--pj-text-width); margin: 0 auto">
       <p>
         Every 10&nbsp;ms, the race environment turns motion-capture data into an observation, our controller (bold frame) returns an
-        attitude and thrust command, and the Crazyflie's onboard flight controller tracks it. Everything except the controller is the
-        course's stack. In simulation, crazyflow replaces the hardware and the controller runs unchanged.
+        attitude and thrust command, and the Crazyflie's onboard flight controller tracks it. In simulation, crazyflow replaces the hardware
+        and the controller runs unchanged. To narrow the sim-to-real gap, we also remodelled the simulator's square gates as the lab's ring gates.
       </p>
     </div>
 
@@ -355,6 +355,195 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   })();
 </script>
 
+<!-- ================================================================ APPROACH -->
+<style>
+  /* Approach: one figure per method, three short points, details folded away. */
+  .ap-svg .ap-band { fill: var(--pl-mpcc); stroke: none; }
+  .ap-svg .ap-path-in { fill: none; stroke: var(--pj-accent); stroke-width: 2.2; stroke-dasharray: 6 4; }
+  .ap-svg .ap-head-path { fill: var(--pj-accent); }
+  .ap-svg .ap-head-g { fill: var(--ap-con); }
+  .ap-svg .ap-head-o { fill: var(--ap-lag); }
+  .ap-svg .ap-ring { fill: none; stroke: var(--pj-title); stroke-width: 4.5; stroke-linecap: round; }
+  .ap-svg .ap-ring-back { fill: none; stroke: var(--pj-title); stroke-width: 4.5; stroke-linecap: round; opacity: 0.45; }
+  .ap-svg .ap-leg { stroke: var(--pl-aux); stroke-width: 1.4; }
+  .ap-svg .ap-axis { stroke: var(--pl-aux); stroke-width: 1.1; }
+  .ap-svg .ap-nom { stroke: var(--pj-accent); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.6; }
+  .ap-svg .ap-drop { stroke: var(--pl-aux); stroke-width: 1; stroke-dasharray: 3 4; }
+  .ap-svg .ap-qc-pt { fill: var(--pj-accent); }
+  .ap-svg .ap-plane { fill: var(--pl-zone); stroke: var(--pj-title); stroke-width: 1.4; fill-opacity: 0.6; }
+  .ap-svg .ap-dot { fill: var(--pj-title); }
+  .ap-svg .ap-e { stroke: var(--ap-err); stroke-width: 1.6; stroke-dasharray: 5 4; }
+  .ap-svg .ap-el { stroke: var(--ap-lag); stroke-width: 2.4; }
+  .ap-svg .ap-ec { stroke: var(--ap-con); stroke-width: 2.4; }
+  .ap-svg .ap-el-hat { stroke: var(--ap-lag); stroke-width: 1.6; stroke-dasharray: 5 4; }
+  .ap-svg .ap-ec-hat { stroke: var(--ap-con); stroke-width: 1.6; stroke-dasharray: 5 4; }
+  .ap-svg .ap-g { fill: var(--ap-con); } .ap-svg .ap-o { fill: var(--ap-lag); } .ap-svg .ap-r { fill: var(--ap-err); } .ap-svg .ap-b, .ap-svg .ap-blue { fill: var(--pj-accent); }
+  .ap-svg .ap-big { font-size: 18px; } .ap-svg .ap-hat { font-family: "Times New Roman", Times, serif; font-size: 18px; fill: var(--pj-title); }
+  .ap-svg .ap-s { font-size: 10.5px; } .ap-svg .ap-s2 { font-size: 8.5px; }
+  .ap-svg .ap-path { fill: none; stroke: var(--pl-flow); stroke-width: 2.2; }
+  .ap-svg .ap-prog { fill: none; stroke: var(--pl-flow); stroke-width: 1.3; }
+  .ap-svg .ap-plan { fill: var(--pj-accent); }
+  .ap-svg .ap-tan { stroke: var(--pl-flow); stroke-width: 1.3; }
+  .ap-svg .ap-err { stroke: var(--pl-aux); stroke-width: 1.3; stroke-dasharray: 4 3; }
+  .ap-svg .ap-lag { stroke: var(--ap-lag); stroke-width: 2.6; }
+  .ap-svg .ap-con { stroke: var(--ap-con); stroke-width: 2.6; }
+  .ap-svg .ap-lag-t { fill: var(--ap-lag); }
+  .ap-svg .ap-con-t { fill: var(--ap-con); }
+  .ap-svg .ap-right { fill: none; stroke: var(--pl-aux); stroke-width: 1; }
+  .ap-svg .ap-pt { fill: var(--pj-card); stroke: var(--pl-flow); stroke-width: 1.6; }
+  .ap-svg .ap-drone { fill: var(--pj-title); }
+  .ap-svg .ap-sub { font-size: 10.5px; }
+  .ap-svg .ap-sub2 { font-size: 8.5px; }
+  .ap-svg .ap-it { font-family: "Times New Roman", Times, serif; font-style: italic; font-size: 13px; }
+  .ap-svg .ap-cost { font-size: 17px; }
+  .ap-svg .ap-qc { fill: none; stroke: var(--pj-accent); stroke-width: 2.2; stroke-linejoin: round; }
+  .ap-svg .ap-path-b { fill: none; stroke: var(--pj-accent); stroke-width: 2.2; }
+  .ap-svg .ap-gate { stroke: var(--pj-title); stroke-width: 5; stroke-linecap: round; }
+  .ap-svg .ap-gate-open { stroke: var(--pl-aux); stroke-width: 1; }
+  .ap-svg .ap-wp { fill: var(--pj-card); stroke: var(--pj-accent); stroke-width: 1.4; }
+  .ap-svg .ap-wp-c { fill: var(--pj-accent); stroke: var(--pj-card); stroke-width: 1; }
+  .ap-svg .ap-pole { fill: var(--pl-flow); }
+  .ap-svg .ap-keep { fill: none; stroke: var(--pl-aux); stroke-width: 1.1; stroke-dasharray: 3 3; }
+  .pl-fig.ap-fig { --ap-lag: rgb(236, 131, 30); --ap-con: rgb(40, 150, 70); --ap-err: rgb(214, 48, 49); }
+  html[data-theme="dark"] .pl-fig.ap-fig { --ap-lag: rgb(245, 156, 70); --ap-con: rgb(90, 196, 110); --ap-err: rgb(240, 96, 96); }
+  .ap-method { margin-top: 44px; }
+  .ap-method > .pj-text, .ap-points, .ap-details { max-width: var(--pj-text-width); margin-left: auto; margin-right: auto; }
+  .ap-method h3.pj-sub { margin-top: 0; }
+  .ap-fig figcaption { max-width: var(--pj-text-width); margin-left: auto; margin-right: auto; }
+  .ap-paper img { display: block; width: 100%; margin: 0 auto; }
+  .ap-row { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: end; margin: 8px auto 0; max-width: 880px; }
+  .ap-paper > figcaption { text-align: center; }
+  .ap-panel-label { margin-top: 4px; text-align: center; font-size: 14px; color: var(--pj-muted); }
+  .ap-paper figcaption { max-width: var(--pj-text-width); margin-left: auto; margin-right: auto; }
+  .ap-paper + .ap-paper { margin-top: 34px; }
+  .ap-fig + .ap-fig { margin-top: 30px; }
+  .ap-points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 6px; }
+  .ap-point { padding: 14px 16px; border: 1px solid var(--pj-border); border-radius: var(--pj-radius); background: var(--pj-card); }
+  .ap-point strong { display: block; margin-bottom: 4px; font-family: "Google Sans", sans-serif; font-weight: 500; color: var(--pj-title); }
+  .ap-point span { font-size: 14px; line-height: 1.5; color: var(--pj-muted); }
+  .ap-details { margin-top: 14px; }
+  .ap-details summary { cursor: pointer; color: var(--pj-muted); font-size: 14px; }
+  .ap-details summary:hover { color: var(--pj-title); }
+  .ap-details[open] summary { margin-bottom: 6px; }
+</style>
+
+<section class="pj-section" id="approach">
+  <div class="pj-container">
+    <h2 class="pj-section-title">Approach</h2>
+    <div class="pj-text" style="max-width: var(--pj-text-width); margin: 0 auto">
+      <p>
+        Our controller has two parts. A <strong>planner</strong> turns the gate poses into a smooth reference path, and a <strong>tracker</strong>
+        follows it at 100&nbsp;Hz with attitude and thrust commands. Our main tracker is model predictive contouring control (MPCC); the second is a
+        small neural network distilled from MPCC.
+      </p>
+    </div>
+
+    <!-- ------------------------------------------------ MPCC -->
+    <div class="ap-method">
+      <div class="pj-text">
+        <h3 class="pj-sub">Model predictive contouring control</h3>
+        <p>
+          <strong>Planning.</strong> The planner places three waypoints at every gate, before, at and after its centre, and joins them with a C&sup2;
+          cubic spline, adding detours where it passes too close to frames, poles or obstacles. The result is the arc-length path
+          \(\boldsymbol{p}^d(\theta)\) with a safety corridor around it, replanned in about 1&nbsp;ms when a gate's true pose is revealed.
+        </p>
+        <p>
+          <strong>Tracking.</strong> Following Romero et al. <a class="pj-cite" href="#ref-1">[1]</a>, MPCC does not follow a timed reference. The
+          progress \(\theta\) along the path is a state of the optimizer, and the error to the path point \(\boldsymbol{p}^d(\hat\theta_k)\) splits into
+          a contour error \(e^c\) across the path and a lag error \(e^l\) along it (a). Every 10&nbsp;ms, over a 1&nbsp;s horizon, MPCC solves
+          \[ \min_{\boldsymbol{u}} \; \sum_{k=0}^{N} \; q_c(\theta_k)\,\|\hat e^c_k\|^2 + q_l\,\|\hat e^l_k\|^2 - \mu\, v_{\theta,k} . \]
+          The errors keep the drone on the path and the reward \(\mu v_\theta\) pushes it along; the balance between them sets the speed. The contour
+          weight \(q_c(\theta)\) is a Gaussian bump at every gate (b): small between gates, where the drone may cut corners, and large inside a gate,
+          where it must pass close to the centre.
+        </p>
+      </div>
+      <figure class="pj-figure ap-paper">
+        <div class="ap-row">
+          <div class="ap-panel">
+            <img class="only-light" src="{{ A }}mpcc-error-light.svg" alt="(a) Contour and lag error: the path point theta-hat, the closest point theta-star and the drone p_k; the contour error across the path and the lag error along it, with their approximations by projection onto the normal plane and the tangent" loading="lazy">
+            <img class="only-dark" src="{{ A }}mpcc-error-dark.svg" alt="(a) Contour and lag error: the path point theta-hat, the closest point theta-star and the drone p_k; the contour error across the path and the lag error along it, with their approximations by projection onto the normal plane and the tangent" loading="lazy">
+            <div class="ap-panel-label">(a) Contour and lag error, after <a class="pj-cite" href="#ref-1">[1]</a></div>
+          </div>
+          <div class="ap-panel">
+            <img class="only-light" src="{{ A }}mpcc-weight-light.svg" alt="(b) Gate-aware contour weight: along the path, the weight stays at q_nom and rises to a Gaussian peak q_gate at the gate" loading="lazy">
+            <img class="only-dark" src="{{ A }}mpcc-weight-dark.svg" alt="(b) Gate-aware contour weight: along the path, the weight stays at q_nom and rises to a Gaussian peak q_gate at the gate" loading="lazy">
+            <div class="ap-panel-label">(b) Gate-aware contour weight, after <a class="pj-cite" href="#ref-1">[1]</a></div>
+          </div>
+        </div>
+      </figure>
+      <details class="ap-details pj-text">
+        <summary>Technical details: drone model, safety and observers</summary>
+        <ul>
+          <li><strong>Drone model.</strong> The paper commands four rotor thrusts. We use the identified closed loop of the Crazyflie and its onboard
+            attitude controller, so MPCC outputs attitude and thrust directly.</li>
+          <li><strong>Safety.</strong> Besides the gate-aware contour weight, a soft corridor keeps the drone clear of gate frames, poles and obstacles,
+            and the planner adds detours around poles on the racing line.</li>
+          <li><strong>Disturbance observers.</strong> Wind, battery sag and a weak motor are estimated online and fed back into the model.</li>
+        </ul>
+        <p>
+          The error to the path point \(\mathbf{p}_d(\theta)\) is split along the unit tangent \(\mathbf{t}\) into a lag and a contour part,
+          \[
+        \mathbf{e}^l = (\mathbf{t}^\top \mathbf{e})\,\mathbf{t}, \qquad \mathbf{e}^c = \mathbf{e} - \mathbf{e}^l .
+      \]
+          and every 10&nbsp;ms acados (SQP-RTI) solves, over a 1&nbsp;s horizon of 25 stages,
+          \[
+        \min_{\mathbf{u}_{0:N-1}} \; \sum_{k=0}^{N} \Big( q_l \|\mathbf{e}^l_k\|^2 + q_c(\theta_k)\,\|\mathbf{e}^c_k\|^2
+        + \|\mathbf{u}_k\|^2_{R} - \mu\, v_{\theta,k} \Big)
+      \]
+          subject to the dynamics, input and corridor constraints.
+          The prediction model is the simulator's system-identified closed loop of the Crazyflie and its attitude controller,
+          \[
+        \begin{aligned}
+          \dot{\mathbf{v}} &= \tfrac{1}{m} R(\boldsymbol\eta)\,[\,0,\ 0,\ c_f f\,]^\top + \mathbf{g}
+          + \tfrac{1}{m} R D R^\top \mathbf{v} + \hat{\mathbf{d}}, \\[6pt]
+          \ddot{\boldsymbol\eta} &= \mathbf{a}_\eta \odot \boldsymbol\eta + \mathbf{b}_\eta \odot \dot{\boldsymbol\eta} + \mathbf{c}_\eta \odot \boldsymbol\eta_c + \hat{\mathbf{b}}, \\[6pt]
+          \dot f &= \tfrac{1}{\tau_f}(f_c - f).
+        \end{aligned}
+      \]
+          with the gate-aware contour weight
+          \[ q_c(\theta) = q_{\mathrm{nom}} + q_{\mathrm{gate}} \textstyle\sum_j \exp\!\big(-\|\mathbf{p}_d(\theta) - \mathbf{g}_j\|^2 / 2\sigma^2\big), \]
+          and a first-order disturbance observer (offset-free MPC),
+          \[ \hat{\mathbf{d}} \leftarrow (1-\alpha)\,\hat{\mathbf{d}} + \alpha\Big(\tfrac{\mathbf{v}_t - \mathbf{v}_{t-1}}{\delta} - \mathbf{a}_{\mathrm{model}}\Big),
+          \quad \alpha = 0.04 \;(\approx 0.25\ \mathrm{s}), \]
+          Median solve time: 0.95&nbsp;ms per control step on one laptop core.
+        </p>
+      </details>
+    </div>
+
+    <!-- ------------------------------------------------ distillation -->
+    <div class="ap-method">
+      <div class="pj-text">
+        <h3 class="pj-sub">Distilling MPCC into a neural network</h3>
+        <p>
+          The network uses the same planner as MPCC and replaces only the solver. It learns by imitation with DAgger
+          <a class="pj-cite" href="#ref-3">[3]</a>: the network flies, and MPCC labels every state it visits, including states MPCC itself would never
+          reach. It is trained only on random tracks with random stress tests, so the three provided tracks are never seen in training, and it runs a
+          control step in 0.36&nbsp;ms, against 0.95&nbsp;ms for MPCC.
+        </p>
+      </div>
+      <figure class="pj-figure ap-paper">
+        <img class="only-light" style="max-width: 700px" src="{{ A }}distill-dagger-light.svg" alt="DAgger loop: in the simulator, on a random track with random stress tests, the student network flies; the MPCC expert labels every visited state; the pairs are aggregated into a dataset and the student is retrained by regression on the expert's actions. If the student leaves the corridor by more than 2 cm, the expert takes over for one second" loading="lazy">
+        <img class="only-dark" style="max-width: 700px" src="{{ A }}distill-dagger-dark.svg" alt="DAgger loop: in the simulator, on a random track with random stress tests, the student network flies; the MPCC expert labels every visited state; the pairs are aggregated into a dataset and the student is retrained by regression on the expert's actions. If the student leaves the corridor by more than 2 cm, the expert takes over for one second" loading="lazy">
+        <div class="ap-panel-label">DAgger <a class="pj-cite" href="#ref-3">[3]</a> with MPCC as the expert: behaviour cloning, then 7 iterations, 3.7&nbsp;M samples</div>
+      </figure>
+      <details class="ap-details pj-text">
+        <summary>Technical details: features and training data</summary>
+        <p>
+          <strong>Features.</strong> 20 samples of the path ahead, 0.14&nbsp;m apart (2.8&nbsp;m), with the contour weight, corridor radius and speed cap
+          at each; the drone state, the previous command, both disturbance estimates and the two nearest obstacles. Everything is expressed in a
+          heading frame centred on the drone, so the network cannot memorize the map.
+        </p>
+        <p>
+          <strong>Data.</strong> Random tracks with 3&ndash;6 gates and 0&ndash;3 obstacles; each stress test is switched on at random per episode at 0.6,
+          1.0 or 1.25 times the README magnitude. Behaviour cloning on 600 episodes, then seven DAgger iterations of 400 episodes; a fifth of the
+          episodes are MPCC flights with correlated command noise (DART <a class="pj-cite" href="#ref-4">[4]</a>). The teacher flies with a random
+          speed scale in [0.6, 1.0], which becomes a speed knob for the network at deployment.
+        </p>
+      </details>
+    </div>
+  </div>
+</section>
+
 <!-- ================================================================ ABSTRACT -->
 <section class="pj-section">
   <div class="pj-container pj-narrow pj-text">
@@ -461,109 +650,12 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   </div>
 </section>
 
-<!-- ================================================================ METHOD: MPCC -->
+<!-- ================================================================ RESULTS -->
 <section class="pj-section">
   <div class="pj-container">
-    <h2 class="pj-section-title">Method I: Model Predictive Contouring Control</h2>
+    <h2 class="pj-section-title">Results</h2>
 
-    <div class="pj-pipeline" role="img" aria-label="MPCC pipeline: gates to route, cubic spline, arc-length path with weights, MPCC solver, attitude and thrust command">
-      <div class="step"><b>Route</b>pre / center / post points per gate, detours</div>
-      <div class="arrow"></div>
-      <div class="step"><b>Cubic spline</b>\(C^2\) path through the route</div>
-      <div class="arrow"></div>
-      <div class="step"><b>Arc-length path</b>\(\mathbf{p}_d(\theta)\), weight \(q_c(\theta)\), corridor \(r(\theta)\)</div>
-      <div class="arrow"></div>
-      <div class="step is-solver"><b>MPCC (acados)</b>SQP-RTI, \(N=25\), 1&nbsp;s horizon</div>
-      <div class="arrow"></div>
-      <div class="step"><b>Command</b>\([\phi_c, \vartheta_c, \psi_c, f_c]\) at 100&nbsp;Hz</div>
-    </div>
-    <p class="pj-caption" style="text-align: center">The path is replanned (in about 1&nbsp;ms) whenever the true pose of a gate or obstacle is revealed.</p>
-
-    <div class="pj-narrow pj-text" style="margin: 0 auto; padding: 0">
-      <h3 class="pj-sub">Contouring instead of tracking</h3>
-      <p>
-        A classical pipeline fixes a timed reference \(\mathbf{p}_{\mathrm{ref}}(t)\) and tracks it. If the drone falls behind, it chases a reference
-        point that may no longer be reachable. MPCC drops the time. The reference is a purely geometric path \(\mathbf{p}_d(\theta)\), parameterized
-        by arc length, and the progress \(\theta\) becomes a state of the optimizer, with \(\dot\theta = v_\theta\). The tracking error
-        \(\mathbf{e} = \mathbf{p} - \mathbf{p}_d(\theta)\) is split along the unit tangent \(\mathbf{t}(\theta)\) into a <em>lag</em> part and a
-        <em>contour</em> part:
-      </p>
-      \[
-        \mathbf{e}^l = (\mathbf{t}^\top \mathbf{e})\,\mathbf{t}, \qquad \mathbf{e}^c = \mathbf{e} - \mathbf{e}^l .
-      \]
-      <p>Every 10&nbsp;ms we solve, over a 1&nbsp;s horizon of 25 stages,</p>
-      \[
-        \min_{\mathbf{u}_{0:N-1}} \; \sum_{k=0}^{N} \Big( q_l \|\mathbf{e}^l_k\|^2 + q_c(\theta_k)\,\|\mathbf{e}^c_k\|^2
-        + \|\mathbf{u}_k\|^2_{R} - \mu\, v_{\theta,k} \Big)
-        \quad \text{s.t. dynamics, input and corridor constraints.}
-      \]
-      <p>
-        The progress reward \(\mu v_\theta\) pushes the drone forward. The contour weight keeps it on the racing line. Because the speed profile is the
-        result of the optimization, the drone slows down for tight turns and gates and speeds up on straights, and it may cut corners between gates.
-      </p>
-
-      <h3 class="pj-sub">Adapting the paper to our Crazyflie drone</h3>
-      <p>
-        Romero et al. <a class="pj-cite" href="#ref-1">[1]</a> control a 0.85&nbsp;kg racing quadrotor through its four rotor thrusts. Our Crazyflie weighs 43&nbsp;g and only accepts attitude and
-        collective-thrust commands, so
-        we use the model the simulator integrates, which is a <strong>system-identified model of the closed loop</strong> &ldquo;Crazyflie + onboard
-        attitude controller&rdquo;:
-      </p>
-      \[
-        \begin{aligned}
-          \dot{\mathbf{v}} &= \tfrac{1}{m} R(\boldsymbol\eta)\,[\,0,\ 0,\ c_f f\,]^\top + \mathbf{g}
-          + \tfrac{1}{m} R D R^\top \mathbf{v} + \hat{\mathbf{d}}, \\[6pt]
-          \ddot{\boldsymbol\eta} &= \mathbf{a}_\eta \odot \boldsymbol\eta + \mathbf{b}_\eta \odot \dot{\boldsymbol\eta} + \mathbf{c}_\eta \odot \boldsymbol\eta_c + \hat{\mathbf{b}}, \\[6pt]
-          \dot f &= \tfrac{1}{\tau_f}(f_c - f).
-        \end{aligned}
-      \]
-      <p>
-        Each Euler angle responds like a damped spring to its command (roll/pitch: 13.7&nbsp;rad/s, damping 0.46, steady-state gain 0.73), and the
-        thrust lags its command by 80&nbsp;ms. As in the paper, the optimizer chooses the <em>rates</em> of the commands, which keeps them smooth and
-        bounded. The state has 18 dimensions: position, angles, velocity, angle rates, thrust, the three commands, \(\theta\) and \(v_\theta\).
-        The <a href="{{ A }}mpcc_solver_tutorial.pdf">solver tutorial</a> walks from a QP through SQP and RTI to how acados solves this problem.
-      </p>
-
-      <h3 class="pj-sub">What we added for safety</h3>
-      <ul>
-        <li>
-          <strong>Gate-aware contour weight.</strong> A sum of Gaussians centred on the gates \(\mathbf{g}_j\),
-          \[ q_c(\theta) = q_{\mathrm{nom}} + q_{\mathrm{gate}} \textstyle\sum_j \exp\!\big(-\|\mathbf{p}_d(\theta) - \mathbf{g}_j\|^2 / 2\sigma^2\big), \]
-          is small between gates and large inside them. The drone may cut corners, but it threads the gates precisely.
-        </li>
-        <li>
-          <strong>Soft safe corridor.</strong> At every stage the contour error must stay below the clearance to the nearest frame, pole or obstacle
-          minus the drone's radius (0.13&nbsp;m: the collision box's 0.099&nbsp;m half-diagonal plus 3&nbsp;cm), and poles get soft keep-out cylinders,
-          larger while their pose is not revealed yet.
-        </li>
-        <li>
-          <strong>Disturbance observer.</strong> A first-order observer estimates the unmodelled acceleration (wind, mass error, battery sag) from the
-          difference between the measured and the predicted acceleration,
-          \[ \hat{\mathbf{d}} \leftarrow (1-\alpha)\,\hat{\mathbf{d}} + \alpha\Big(\tfrac{\mathbf{v}_t - \mathbf{v}_{t-1}}{\delta} - \mathbf{a}_{\mathrm{model}}\Big),
-          \quad \alpha = 0.04 \;(\approx 0.25\ \mathrm{s}), \]
-          and feeds it into the model (offset-free MPC). When it is large, the controller slows down.
-        </li>
-        <li>
-          <strong>Attitude bias observer.</strong> A 10&nbsp;% weak motor tilts the drone by about 0.08&nbsp;rad at a level command. In the identified attitude
-          model this is a constant angular-acceleration bias \(\hat{\mathbf{b}}\), estimated from the one-step prediction error of the exactly discretized
-          model, so MPCC simply commands the tilt that compensates it.
-        </li>
-        <li>
-          <strong>Caution near unrevealed objects.</strong> Progress speed is capped at 1.5&nbsp;m/s near gates and poles whose true pose is not known yet,
-          scaled with the sensor range. When the pose is revealed, the path is replanned.
-        </li>
-        <li>
-          <strong>Yaw alignment and frame-aware crossings.</strong> The square collision box needs 0.099&nbsp;m of half-width through a gate rotated by
-          45&deg;, so MPCC yaws with the next gate. Crossings are also checked against neighbouring frames, and the planner routes detours around
-          poles on the racing line.
-        </li>
-        <li>
-          <strong>Hard layouts.</strong> The environment's own random layouts often put gates face to face or next to a wall. Their reference is planned with
-          curvature-bounded, clearance-aware Hybrid A* routes and a curvature speed limit.
-        </li>
-      </ul>
-    </div>
-
+    <h3 class="pj-sub" style="text-align: center">MPCC</h3>
     <div class="pj-videos" id="videos">
       <div class="pj-video-card pj-track-card">
         <h3>Simulation</h3>
@@ -603,77 +695,9 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
         <p>MPCC flying a real Crazyflie&nbsp;2.1 five laps through the lab's four ring gates in 32.0&nbsp;s from take-off to the last gate (laps of 5.8&ndash;7.0&nbsp;s).</p>
       </div>
     </div>
-  </div>
-</section>
 
-<!-- ================================================================ METHOD: DISTILLATION -->
-<section class="pj-section is-shaded">
-  <div class="pj-container">
-    <h2 class="pj-section-title">Method II: Distilling MPCC into a Neural Tracker</h2>
-
-    <div class="pj-pipeline" role="img" aria-label="Distilled controller pipeline: same planner as MPCC, 144 features in the heading frame, MLP that outputs command changes, integrate and clip">
-      <div class="step"><b>Same planner</b>route, spline, \(q_c\), corridor, speed cap, replanning</div>
-      <div class="arrow"></div>
-      <div class="step"><b>144 features</b>path ahead, weights, state, last command, \(\hat{\mathbf{d}}\), \(\hat{\mathbf{b}}\)</div>
-      <div class="arrow"></div>
-      <div class="step is-learned"><b>MLP</b>144-128-128-3, tanh, 35k parameters</div>
-      <div class="arrow"></div>
-      <div class="step"><b>Integrate &amp; clip</b>\(\Delta[\phi_c, \vartheta_c, f_c]\) within MPCC's limits</div>
-    </div>
-    <p class="pj-caption" style="text-align: center">Only the outlined orange block is learned. Everything else is shared with the MPCC controller.</p>
-
-    <div class="pj-narrow pj-text" style="margin: 0 auto; padding: 0">
-      <h3 class="pj-sub">Distill only the optimizer</h3>
-      <p>
-        We distill the MPCC solver into a network by imitation learning: behaviour cloning, followed by DAgger. The planning half of MPCC is cheap and
-        has nothing to learn, so we keep it exactly and let the network replace only the nonlinear program. The
-        network is a <strong>path tracker</strong>. It sees 20 samples of the path ahead, 0.14&nbsp;m apart (2.8&nbsp;m, as far as MPCC's horizon reaches
-        at top speed), the contour weight, corridor radius and speed cap at those samples, the drone state, the previous command, both disturbance
-        estimates and the two nearest obstacles (with a flag for whether each is still unrevealed). All of these are expressed in a heading frame centred
-        on the drone, so the network cannot memorize where on the map it is. It outputs the <em>change</em> of the roll, pitch and thrust commands, which
-        is MPCC's first optimal input. That makes its commands as smooth and bounded as MPCC's by construction; yaw is commanded 0.
-      </p>
-      <p>
-        <strong>Speed command.</strong> The speed enters only through the speed-cap features: the teacher flies with a random
-        <code>speed_scale</code> \(\in\{0.6, \dots, 1.0\}\) per training episode, its caps shrink accordingly, and the network sees the same caps. At deployment the
-        same knob trades lap time for safety margin without retraining.
-      </p>
-
-      <h3 class="pj-sub">Random tracks, random stress, DAgger, and an expert-in-the-loop safety pilot</h3>
-      <p>
-        To show that the tracker works for <em>any</em> path, we train only on <strong>procedurally generated tracks</strong> (3&ndash;6 gates, random
-        headings and heights, 0&ndash;3 obstacles placed near the path). Every training episode switches each README stress test on at random (shift 60&nbsp;%,
-        start, obstacle, wind, impulse and battery 30&nbsp;% each, motor 25&nbsp;%, short sensor range 20&nbsp;%) at 0.6, 1.0 or 1.25 times the README
-        magnitude. The three provided tracks are held out for testing.
-      </p>
-      <p>
-        Behaviour cloning alone suffers from distribution shift: small errors compound into states the expert never visited <a class="pj-cite" href="#ref-6">[6]</a>. With <strong>DAgger</strong> <a class="pj-cite" href="#ref-3">[3]</a>,
-        the student flies and MPCC labels every visited state in shadow mode. If the student leaves the corridor by more than 2&nbsp;cm, MPCC takes over
-        for 1&nbsp;s, still labelling, which yields exactly the recovery data the student needs. A fifth of the episodes are MPCC flights with correlated
-        command noise (DART <a class="pj-cite" href="#ref-4">[4]</a>). Behaviour cloning on 600 episodes plus seven DAgger iterations of 400 episodes give 3.7&nbsp;M samples in 78&nbsp;minutes on
-        one laptop CPU.
-      </p>
-
-      <div class="pj-note">
-        <p>
-          <strong>Fix the teacher first.</strong> A student cannot beat its teacher, so before training we ran MPCC through every stress test and fixed what
-          failed: the weak motor (attitude bias observer), late reveals with a short sensor range (speed cap scaled with the range), poles on the racing line
-          (detour waypoints), impulses at gates (the speed command), and later the remaining gate-frame contacts (yaw alignment, frame-aware crossings).
-          An earlier fix of the same kind: the corridor used to reserve only \(r_{\mathrm{drone}} = 0.10\)&nbsp;m for a 0.099&nbsp;m half-diagonal, 1&nbsp;mm of
-          margin inside a gate.
-        </p>
-      </div>
-
-      <h3 class="pj-sub">What did not pay off</h3>
-      <p>
-        PPO fine-tuning <a class="pj-cite" href="#ref-5">[5]</a> of an earlier version did not improve it (two runs of about 1M steps): rare near-misses at gate frames are too noisy a signal at
-        that budget. An ensemble of five 128&times;128 networks was better on validation tracks at
-        full speed but not on the test at speed 0.8, so the single network is the default. In the earlier version, an ensemble of five 64&times;64
-        networks (67k parameters) had finished 88 of 90 races with shifted gates and wind only.
-      </p>
-    </div>
-
-    <div class="pj-videos">
+    <h3 class="pj-sub" style="text-align: center">Distilled network</h3>
+    <div class="pj-videos" style="margin-bottom: 34px">
       <div class="pj-video-card pj-track-card">
         <h3>Simulation</h3>
         <div class="pj-demo-tabs pj-track-tabs" role="group" aria-label="Track of the NN tracker simulation video">
@@ -712,13 +736,6 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
         <p>The distilled network on the same Crazyflie and course: five laps in 37.6&nbsp;s from take-off to the last gate (laps of 7.3&ndash;7.5&nbsp;s).</p>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- ================================================================ RESULTS -->
-<section class="pj-section">
-  <div class="pj-container">
-    <h2 class="pj-section-title">Results</h2>
 
     <figure class="pj-figure">
       <img class="only-light" src="{{ A }}topview-light.svg" alt="Top views of five-lap flights on the circle, U-turn and lemniscate tracks; the MPCC and network trajectories nearly coincide" loading="lazy">
