@@ -42,26 +42,39 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   </div>
 </section>
 
+<style>
+  .pj-eyebrow {
+    text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--pj-muted); margin: 0 0 12px;
+  }
+</style>
 <!-- ================================================================ TEASER -->
 <section class="pj-teaser">
   <div class="pj-container">
     <video src="{{ A }}teaser.mp4" poster="{{ A }}poster_mpcc.jpg" autoplay loop muted playsinline preload="auto"></video>
-    <p class="pj-caption">
-      Our MPCC flies a 43&nbsp;g <strong>Crazyflie</strong> through gate courses at up to 2.8&nbsp;m/s. The light-blue curve is the
-      reference path; the orange dots are the 1&nbsp;s trajectory the contouring MPC plans and re-solves every 10&nbsp;ms.
+    <p class="pj-caption" style="text-align: center">
+      Blue: the reference path. Orange: the 1&nbsp;s plan our MPCC re-solves every 10&nbsp;ms.
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================ INTRODUCTION -->
+<section class="pj-section" id="introduction">
+  <div class="pj-container pj-narrow pj-text">
+    <h2 class="pj-section-title">Abstract</h2>
+    <p>
+      The ECE&nbsp;484 drone race asks a Crazyflie&nbsp;2.1 to fly five laps through a gate course as fast as it can, without touching
+      anything: first in simulation under stress tests such as wind, impacts and battery sag, then on the real drone. We built two controllers
+      on one shared planner, a model predictive contouring controller (<strong>MPCC</strong>) and a <strong>neural network distilled</strong> from it
+      that runs 2.6&times; faster. Both fly the real drone.
     </p>
   </div>
 </section>
 
 <!-- ================================================================ FINAL DEMO -->
-<section class="pj-section" id="final-demo">
+<section class="pj-section" id="final-demo" style="padding: 0 0 32px">
   <div class="pj-container">
-    <h2 class="pj-section-title">Final Demo</h2>
-    <p class="pj-caption" style="margin-top: -8px; text-align: center">
-      MPCC on a real Crazyflie&nbsp;2.1: three laps through the lab's four ring gates, then back onto its take-off spot.
-    </p>
-
-    <div class="pj-videos" style="margin-top: 22px">
+    <div class="pj-videos" style="margin-top: 28px">
       <div class="pj-video-card">
         <button class="pj-yt" type="button" data-id="QPrwVI7I2ZM" aria-label="Play the final demo video">
           <img src="{{ A }}poster_final_demo.jpg" alt="Lab with four ring gates on stands over blue floor mats, one of them raised to 1.4 m, where the real Crazyflie flies the final demo" loading="lazy">
@@ -74,127 +87,14 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
         </div>
       </div>
     </div>
+    <p class="pj-caption" style="text-align: center">
+      <strong>Final Demo:</strong> MPCC flies a real Crazyflie&nbsp;2.1 three laps through four ring gates, then lands on its take-off spot.
+    </p>
 
     <div class="pj-stats" style="grid-template-columns: repeat(3, 1fr); max-width: var(--pj-text-width); margin: 30px auto 0">
-      <div class="pj-stat"><span class="num">16.72&nbsp;s</span><span class="label">From the start command to landing: 3 laps, the return flight and the landing</span></div>
-      <div class="pj-stat"><span class="num">5.06&nbsp;s</span><span class="label">Mean lap through the four ring gates (5.05&ndash;5.08&nbsp;s)</span></div>
-      <div class="pj-stat"><span class="num">4.0&nbsp;m/s</span><span class="label">Peak speed (motion capture, 50&nbsp;ms average)</span></div>
-    </div>
-
-    <figure class="pj-figure" style="margin-top: 30px">
-      <img class="only-light" src="{{ A }}final-demo-light.svg" alt="Left: top view of the final demo flight, three laps through four ring gates coloured by speed, and the dashed return path to the take-off spot. Right: speed over time, up to 4.0 m/s, with the three laps and the return and landing marked" loading="lazy">
-      <img class="only-dark" src="{{ A }}final-demo-dark.svg" alt="Left: top view of the final demo flight, three laps through four ring gates coloured by speed, and the dashed return path to the take-off spot. Right: speed over time, up to 4.0 m/s, with the three laps and the return and landing marked" loading="lazy">
-      <figcaption>
-        Motion-capture data of the final demo (G3 at 1.40&nbsp;m, the others at about 0.8&nbsp;m; ticks mark the gate passes). The race takes
-        <strong>14.58&nbsp;s</strong> to the 12th gate pass, every gate crossed within 0.19&nbsp;m of the ring centre (opening radius 0.37&nbsp;m);
-        the return flight and landing take 2.1&nbsp;s more. MPCC step: 0.99&nbsp;ms median, 2.22&nbsp;ms max.
-      </figcaption>
-    </figure>
-  </div>
-</section>
-
-<!-- ================================================================ ABSTRACT -->
-<section class="pj-section">
-  <div class="pj-container pj-narrow pj-text">
-    <h2 class="pj-section-title">Abstract</h2>
-    <p>
-      We race a <strong>Crazyflie&nbsp;2.1</strong> quadrotor through gate courses in the <em>crazyflow</em> MuJoCo simulator. The drone may only
-      send attitude and collective-thrust commands at 100&nbsp;Hz. It sees the true pose of a gate only when it is within 0.7&nbsp;m of it, and it has
-      to finish five laps without touching anything. We turned <strong>every challenge listed in the course README</strong> into a reproducible
-      stress test: a randomized start pose, shifted gates, obstacles on the racing line, wind and gusts, collision impulses, battery sag, a weak
-      motor, a shorter sensor range, all of them at once, and the environment's own random layouts.
-    </p>
-    <p>
-      Our first controller adapts <strong>Model Predictive Contouring Control</strong> (MPCC) <a class="pj-cite" href="#ref-1">[1]</a> to this interface. Instead of tracking a timed
-      reference, the optimizer chooses its own progress along an arc-length path and trades speed against a gate-aware contouring error. It
-      uses the system-identified closed-loop attitude model of the drone, a soft safe corridor around gate frames and obstacles, two disturbance
-      observers, and replanning in about 1&nbsp;ms whenever a gate is revealed. Solved with acados <a class="pj-cite" href="#ref-2">[2]</a> in 0.95&nbsp;ms per control step (median),
-      it finishes <strong>324 of 330</strong> stress-test races on the three provided tracks and 171 of 176 on held-out random tracks.
-    </p>
-    <p>
-      Our second controller <strong>distills the MPCC optimizer into a small neural network</strong>. The planner is kept unchanged; only the solver is
-      replaced. The network (144-128-128-3, 35k parameters) is trained only on randomly generated tracks with randomly combined stress tests, first with
-      behaviour cloning and then with seven DAgger iterations, with the MPCC as expert and safety pilot. With speed command 0.8 it finishes
-      <strong>312 of 330</strong> races on the provided tracks, which it never saw in training, and 156 of 176 on random tracks, at
-      0.36&nbsp;ms per control step with numpy only.
-    </p>
-    <p>
-      Both controllers also fly a real Crazyflie&nbsp;2.1 through the lab's ring gates (videos below). In the <a href="#final-demo">final demo</a>,
-      the MPCC flies three laps through four ring gates, one of them raised to 1.4&nbsp;m, and lands back on its take-off spot
-      <strong>16.72&nbsp;s</strong> after the start command, with laps of 5.06&nbsp;s and speeds up to 4.0&nbsp;m/s.
-    </p>
-  </div>
-</section>
-
-<!-- ================================================================ KEY NUMBERS -->
-<section class="pj-section">
-  <div class="pj-container">
-    <div class="pj-stats">
-      <div class="pj-stat"><span class="num">324/330</span><span class="label">MPCC races finished on the 3 provided tracks &times; 11 stress conditions &times; 10 seeds</span></div>
-      <div class="pj-stat"><span class="num">312/330</span><span class="label">Distilled network, same races, on tracks never seen in training</span></div>
-      <div class="pj-stat"><span class="num">17.1&nbsp;s</span><span class="label">Mean time for 5 laps of the U-turn track (MPCC, no extra stress)</span></div>
-      <div class="pj-stat"><span class="num">0.36&nbsp;ms</span><span class="label">Network control step, vs. 0.95&nbsp;ms for MPCC (median, whole step, one core)</span></div>
-    </div>
-  </div>
-</section>
-
-<!-- ================================================================ TASK -->
-<section class="pj-section">
-  <div class="pj-container pj-narrow pj-text">
-    <h2 class="pj-section-title">The Task</h2>
-    <p>
-      Each track is a sequence of square gates (0.72&nbsp;m frame, 0.40&nbsp;m opening, at 0.7&nbsp;m or 1.2&nbsp;m height) plus thin vertical
-      obstacle poles. Gates must be crossed in order and along their local \(+x\) axis, five laps in a row. Touching a gate, a pole or the floor, or
-      leaving the flight volume, ends the race. The provided tracks are a <strong>circle</strong> (4 gates), a <strong>U-turn</strong> with
-      180&deg; hairpins (4 gates) and a figure-eight <strong>lemniscate</strong> (6 gates).
-    </p>
-    <ul>
-      <li>
-        <strong>Interface.</strong> At 100&nbsp;Hz the controller receives position, attitude, velocity and body rates, and returns
-        \([\phi_c, \vartheta_c, \psi_c, f_c]\): roll, pitch and yaw angles in radians, then the collective thrust in newtons. Thrust comes
-        <em>last</em>, as in the environment's action space and the hardware driver (the course README listed it first). The Crazyflie's onboard
-        attitude loop does the rest. Physics runs at 500&nbsp;Hz.
-      </li>
-      <li>
-        <strong>Partial observability.</strong> Gate and obstacle poses are reported at their <em>nominal</em> values until the drone comes within
-        the sensor range (0.7&nbsp;m). The hardware environment masks motion-capture poses in exactly the same way.
-      </li>
-      <li>
-        <strong>Default disturbances.</strong> Every run has action noise, random force noise of &plusmn;0.1&nbsp;N, &plusmn;5&nbsp;g mass and inertia
-        randomization and a random start pose.
-      </li>
-    </ul>
-
-    <h3 class="pj-sub">The README stress tests</h3>
-    <p>
-      The course README lists the challenges the hidden evaluation tracks may contain. We turned each of them into a test condition, added on top of
-      the default disturbances:
-    </p>
-  </div>
-  <div class="pj-container">
-    <div class="pj-table-wrap is-text">
-      <table class="pj-table">
-        <thead>
-          <tr><th>Condition</th><th style="text-align: left">Setting</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>base</td><td style="text-align: left">only the configs' default disturbances</td></tr>
-          <tr><td>start</td><td style="text-align: left">start pose &plusmn;0.4&nbsp;m in \(x/y\), any yaw</td></tr>
-          <tr><td>shift</td><td style="text-align: left">gates &plusmn;0.15&nbsp;m / &plusmn;0.15&nbsp;rad, obstacles &plusmn;0.15&nbsp;m, true pose revealed within 0.7&nbsp;m</td></tr>
-          <tr><td>obstacle</td><td style="text-align: left">two extra poles on the nominal racing line</td></tr>
-          <tr><td>wind</td><td style="text-align: left">1.5&nbsp;m/s steady wind (random direction) and 1.0&nbsp;m/s gusts</td></tr>
-          <tr><td>impulse</td><td style="text-align: left">0.4&nbsp;N pushes of 50&nbsp;ms every 3&nbsp;s, pseudo-random directions</td></tr>
-          <tr><td>battery</td><td style="text-align: left">thrust loss growing linearly to 15&nbsp;% at 30&nbsp;s</td></tr>
-          <tr><td>motor</td><td style="text-align: left">one (random) motor 10&nbsp;% weaker</td></tr>
-          <tr><td>shift+sensor</td><td style="text-align: left">shifted gates with the sensor range reduced to 0.4&nbsp;m</td></tr>
-          <tr><td>all</td><td style="text-align: left">all of the above at once</td></tr>
-          <tr><td>envrandom</td><td style="text-align: left">the environment's own random layout (<code>[env.track] randomize = true</code>): a different track</td></tr>
-        </tbody>
-        <caption>
-          Tight turns are covered by the U-turn track and the random tracks. Each condition is run with 10 seeds on each provided track (5 laps) and on
-          16 held-out random tracks (3 laps): 330 + 176 = 506 races per controller.
-        </caption>
-      </table>
+      <div class="pj-stat"><span class="num">16.72&nbsp;s</span><span class="label">3 laps, return flight and landing</span></div>
+      <div class="pj-stat"><span class="num">5.06&nbsp;s</span><span class="label">Mean lap through four gates</span></div>
+      <div class="pj-stat"><span class="num">4.0&nbsp;m/s</span><span class="label">Peak speed</span></div>
     </div>
   </div>
 </section>
@@ -251,21 +151,20 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   .pl-fig.is-sim-mode .is-hw { opacity: 0; }
   .pl-fig.is-sim-mode .is-hw-ghost { opacity: 0.12; }
   .pl-fig.is-sim-mode .is-sim { opacity: 1; }
-  .pl-fig .pl-cap-sim, .pl-fig.is-sim-mode .pl-cap-hw { display: none; }
-  .pl-fig.is-sim-mode .pl-cap-sim { display: inline; }
-  .pl-fig figcaption { text-align: center; }
 </style>
 
 <section class="pj-section" id="system">
   <div class="pj-container">
     <h2 class="pj-section-title">System Overview</h2>
+    <div class="pj-text" style="max-width: var(--pj-text-width); margin: 0 auto">
+      <p>
+        Every 10&nbsp;ms, the race environment turns motion-capture data into an observation, our controller (bold frame) returns an
+        attitude and thrust command, and the Crazyflie's onboard flight controller tracks it. Everything except the controller is the
+        course's stack. In simulation, crazyflow replaces the hardware and the controller runs unchanged.
+      </p>
+    </div>
 
     <figure class="pl-fig pj-figure" id="pl-fig">
-      <div class="pj-demo-tabs pl-tabs" role="group" aria-label="Show the system in deployment or in simulation">
-        <button type="button" class="is-active" aria-pressed="true" data-mode="hw">Deployment</button>
-        <button type="button" aria-pressed="false" data-mode="sim">Simulation</button>
-      </div>
-
       <div class="pl-wrap">
         <svg class="pl-svg" viewBox="0 0 960 572" role="img" aria-labelledby="pl-svg-title pl-svg-desc">
           <title id="pl-svg-title">System pipeline</title>
@@ -429,10 +328,10 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
         </svg>
       </div>
 
-      <figcaption>
-        <span class="pl-cap-hw">One loop every 10&nbsp;ms: motion capture &rarr; estimator &rarr; <strong>our controller</strong> &rarr; Crazyradio &rarr; Crazyflie.</span>
-        <span class="pl-cap-sim">The simulator stands in for the hardware; <strong>our controller</strong> runs unchanged.</span>
-      </figcaption>
+      <div class="pj-demo-tabs pl-tabs" style="margin: 14px 0 0" role="group" aria-label="Show the system in deployment or in simulation">
+        <button type="button" class="is-active" aria-pressed="true" data-mode="hw">Deployment</button>
+        <button type="button" aria-pressed="false" data-mode="sim">Simulation</button>
+      </div>
     </figure>
   </div>
 </section>
@@ -455,6 +354,112 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     });
   })();
 </script>
+
+<!-- ================================================================ ABSTRACT -->
+<section class="pj-section">
+  <div class="pj-container pj-narrow pj-text">
+    <h2 class="pj-section-title">Abstract</h2>
+    <p>
+      We race a <strong>Crazyflie&nbsp;2.1</strong> quadrotor through gate courses in the <em>crazyflow</em> MuJoCo simulator. The drone may only
+      send attitude and collective-thrust commands at 100&nbsp;Hz. It sees the true pose of a gate only when it is within 0.7&nbsp;m of it, and it has
+      to finish five laps without touching anything. We turned <strong>every challenge listed in the course README</strong> into a reproducible
+      stress test: a randomized start pose, shifted gates, obstacles on the racing line, wind and gusts, collision impulses, battery sag, a weak
+      motor, a shorter sensor range, all of them at once, and the environment's own random layouts.
+    </p>
+    <p>
+      Our first controller adapts <strong>Model Predictive Contouring Control</strong> (MPCC) <a class="pj-cite" href="#ref-1">[1]</a> to this interface. Instead of tracking a timed
+      reference, the optimizer chooses its own progress along an arc-length path and trades speed against a gate-aware contouring error. It
+      uses the system-identified closed-loop attitude model of the drone, a soft safe corridor around gate frames and obstacles, two disturbance
+      observers, and replanning in about 1&nbsp;ms whenever a gate is revealed. Solved with acados <a class="pj-cite" href="#ref-2">[2]</a> in 0.95&nbsp;ms per control step (median),
+      it finishes <strong>324 of 330</strong> stress-test races on the three provided tracks and 171 of 176 on held-out random tracks.
+    </p>
+    <p>
+      Our second controller <strong>distills the MPCC optimizer into a small neural network</strong>. The planner is kept unchanged; only the solver is
+      replaced. The network (144-128-128-3, 35k parameters) is trained only on randomly generated tracks with randomly combined stress tests, first with
+      behaviour cloning and then with seven DAgger iterations, with the MPCC as expert and safety pilot. With speed command 0.8 it finishes
+      <strong>312 of 330</strong> races on the provided tracks, which it never saw in training, and 156 of 176 on random tracks, at
+      0.36&nbsp;ms per control step with numpy only.
+    </p>
+    <p>
+      Both controllers also fly a real Crazyflie&nbsp;2.1 through the lab's ring gates (videos below). In the <a href="#final-demo">final demo</a>,
+      the MPCC flies three laps through four ring gates, one of them raised to 1.4&nbsp;m, and lands back on its take-off spot
+      <strong>16.72&nbsp;s</strong> after the start command, with laps of 5.06&nbsp;s and speeds up to 4.0&nbsp;m/s.
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================ KEY NUMBERS -->
+<section class="pj-section">
+  <div class="pj-container">
+    <div class="pj-stats">
+      <div class="pj-stat"><span class="num">324/330</span><span class="label">MPCC races finished on the 3 provided tracks &times; 11 stress conditions &times; 10 seeds</span></div>
+      <div class="pj-stat"><span class="num">312/330</span><span class="label">Distilled network, same races, on tracks never seen in training</span></div>
+      <div class="pj-stat"><span class="num">17.1&nbsp;s</span><span class="label">Mean time for 5 laps of the U-turn track (MPCC, no extra stress)</span></div>
+      <div class="pj-stat"><span class="num">0.36&nbsp;ms</span><span class="label">Network control step, vs. 0.95&nbsp;ms for MPCC (median, whole step, one core)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ TASK -->
+<section class="pj-section">
+  <div class="pj-container pj-narrow pj-text">
+    <h2 class="pj-section-title">The Task</h2>
+    <p>
+      Each track is a sequence of square gates (0.72&nbsp;m frame, 0.40&nbsp;m opening, at 0.7&nbsp;m or 1.2&nbsp;m height) plus thin vertical
+      obstacle poles. Gates must be crossed in order and along their local \(+x\) axis, five laps in a row. Touching a gate, a pole or the floor, or
+      leaving the flight volume, ends the race. The provided tracks are a <strong>circle</strong> (4 gates), a <strong>U-turn</strong> with
+      180&deg; hairpins (4 gates) and a figure-eight <strong>lemniscate</strong> (6 gates).
+    </p>
+    <ul>
+      <li>
+        <strong>Interface.</strong> At 100&nbsp;Hz the controller receives position, attitude, velocity and body rates, and returns
+        \([\phi_c, \vartheta_c, \psi_c, f_c]\): roll, pitch and yaw angles in radians, then the collective thrust in newtons. Thrust comes
+        <em>last</em>, as in the environment's action space and the hardware driver (the course README listed it first). The Crazyflie's onboard
+        attitude loop does the rest. Physics runs at 500&nbsp;Hz.
+      </li>
+      <li>
+        <strong>Partial observability.</strong> Gate and obstacle poses are reported at their <em>nominal</em> values until the drone comes within
+        the sensor range (0.7&nbsp;m). The hardware environment masks motion-capture poses in exactly the same way.
+      </li>
+      <li>
+        <strong>Default disturbances.</strong> Every run has action noise, random force noise of &plusmn;0.1&nbsp;N, &plusmn;5&nbsp;g mass and inertia
+        randomization and a random start pose.
+      </li>
+    </ul>
+
+    <h3 class="pj-sub">The README stress tests</h3>
+    <p>
+      The course README lists the challenges the hidden evaluation tracks may contain. We turned each of them into a test condition, added on top of
+      the default disturbances:
+    </p>
+  </div>
+  <div class="pj-container">
+    <div class="pj-table-wrap is-text">
+      <table class="pj-table">
+        <thead>
+          <tr><th>Condition</th><th style="text-align: left">Setting</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>base</td><td style="text-align: left">only the configs' default disturbances</td></tr>
+          <tr><td>start</td><td style="text-align: left">start pose &plusmn;0.4&nbsp;m in \(x/y\), any yaw</td></tr>
+          <tr><td>shift</td><td style="text-align: left">gates &plusmn;0.15&nbsp;m / &plusmn;0.15&nbsp;rad, obstacles &plusmn;0.15&nbsp;m, true pose revealed within 0.7&nbsp;m</td></tr>
+          <tr><td>obstacle</td><td style="text-align: left">two extra poles on the nominal racing line</td></tr>
+          <tr><td>wind</td><td style="text-align: left">1.5&nbsp;m/s steady wind (random direction) and 1.0&nbsp;m/s gusts</td></tr>
+          <tr><td>impulse</td><td style="text-align: left">0.4&nbsp;N pushes of 50&nbsp;ms every 3&nbsp;s, pseudo-random directions</td></tr>
+          <tr><td>battery</td><td style="text-align: left">thrust loss growing linearly to 15&nbsp;% at 30&nbsp;s</td></tr>
+          <tr><td>motor</td><td style="text-align: left">one (random) motor 10&nbsp;% weaker</td></tr>
+          <tr><td>shift+sensor</td><td style="text-align: left">shifted gates with the sensor range reduced to 0.4&nbsp;m</td></tr>
+          <tr><td>all</td><td style="text-align: left">all of the above at once</td></tr>
+          <tr><td>envrandom</td><td style="text-align: left">the environment's own random layout (<code>[env.track] randomize = true</code>): a different track</td></tr>
+        </tbody>
+        <caption>
+          Tight turns are covered by the U-turn track and the random tracks. Each condition is run with 10 seeds on each provided track (5 laps) and on
+          16 held-out random tracks (3 laps): 330 + 176 = 506 races per controller.
+        </caption>
+      </table>
+    </div>
+  </div>
+</section>
 
 <!-- ================================================================ METHOD: MPCC -->
 <section class="pj-section">
@@ -841,6 +846,23 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
         </caption>
       </table>
     </div>
+  </div>
+</section>
+
+<!-- ================================================================ PARKED: FINAL DEMO ANALYSIS -->
+<!-- Parked here while the page layout is being reworked; place it again later. -->
+<section class="pj-section" id="final-demo-analysis">
+  <div class="pj-container">
+    <h2 class="pj-section-title">Final Demo: Flight Data</h2>
+    <figure class="pj-figure" style="margin-top: 30px">
+      <img class="only-light" src="{{ A }}final-demo-light.svg" alt="Left: top view of the final demo flight, three laps through four ring gates coloured by speed, and the dashed return path to the take-off spot. Right: speed over time, up to 4.0 m/s, with the three laps and the return and landing marked" loading="lazy">
+      <img class="only-dark" src="{{ A }}final-demo-dark.svg" alt="Left: top view of the final demo flight, three laps through four ring gates coloured by speed, and the dashed return path to the take-off spot. Right: speed over time, up to 4.0 m/s, with the three laps and the return and landing marked" loading="lazy">
+      <figcaption>
+        Motion-capture data of the final demo (G3 at 1.40&nbsp;m, the others at about 0.8&nbsp;m; ticks mark the gate passes). The race takes
+        <strong>14.58&nbsp;s</strong> to the 12th gate pass, every gate crossed within 0.19&nbsp;m of the ring centre (opening radius 0.37&nbsp;m);
+        the return flight and landing take 2.1&nbsp;s more. MPCC step: 0.99&nbsp;ms median, 2.22&nbsp;ms max.
+      </figcaption>
+    </figure>
   </div>
 </section>
 
