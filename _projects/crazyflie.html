@@ -304,16 +304,27 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     </div>
 
     <div class="pj-videos" id="videos">
-      <div class="pj-video-card">
+      <div class="pj-video-card pj-track-card">
         <h3>Simulation</h3>
+        <div class="pj-demo-tabs pj-track-tabs" role="group" aria-label="Track of the MPCC simulation video">
+          <button type="button" aria-pressed="false" data-id="JWMavu1DQNM" data-poster="poster_mpcc_uturn.jpg"
+            data-badge="MPCC simulation &middot; 0:28" data-label="Play the MPCC simulation video on the U-turn track"
+            data-alt="MuJoCo view of the drone flying the U-turn track's hairpins with its MPC prediction drawn as dots">U-turn</button>
+          <button type="button" aria-pressed="true" class="is-active" data-id="E5Mg6_XzqIM" data-poster="poster_mpcc.jpg"
+            data-badge="MPCC simulation &middot; 0:36" data-label="Play the MPCC simulation video" data-bili="https://b23.tv/2BIfKiX"
+            data-alt="MuJoCo view of the drone flying through orange gates with its MPC prediction drawn as dots">Circle</button>
+          <button type="button" aria-pressed="false" data-id="NxaPZHtl0c0" data-poster="poster_mpcc_lemniscate.jpg"
+            data-badge="MPCC simulation &middot; 0:36" data-label="Play the MPCC simulation video on the lemniscate track"
+            data-alt="MuJoCo view of the drone flying the figure-eight lemniscate track with its MPC prediction drawn as dots">Lemniscate</button>
+        </div>
         <button class="pj-yt" type="button" data-id="E5Mg6_XzqIM" aria-label="Play the MPCC simulation video">
           <img src="{{ A }}poster_mpcc.jpg" alt="MuJoCo view of the drone flying through orange gates with its MPC prediction drawn as dots" loading="lazy">
           <span class="play" aria-hidden="true"></span>
           <span class="badge">MPCC simulation &middot; 0:36</span>
         </button>
         <div class="pj-video-links">
-          <a href="https://youtu.be/E5Mg6_XzqIM"><i class="fa-brands fa-youtube"></i> YouTube</a>
-          <a href="https://b23.tv/2BIfKiX"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
+          <a class="pj-link-yt" href="https://youtu.be/E5Mg6_XzqIM"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a class="pj-link-bili" href="https://b23.tv/2BIfKiX"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
         </div>
         <p>acados SQP-RTI at 100&nbsp;Hz; the orange dots are the 25-stage, 1&nbsp;s prediction.</p>
       </div>
@@ -402,18 +413,29 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     </div>
 
     <div class="pj-videos">
-      <div class="pj-video-card">
+      <div class="pj-video-card pj-track-card">
         <h3>Simulation</h3>
+        <div class="pj-demo-tabs pj-track-tabs" role="group" aria-label="Track of the NN tracker simulation video">
+          <button type="button" aria-pressed="false" data-id="DPI_mSdA5hw" data-poster="poster_nn_uturn.jpg"
+            data-badge="NN tracker simulation &middot; 0:29" data-label="Play the learning-based controller simulation video on the U-turn track"
+            data-alt="MuJoCo view of the drone flying the U-turn track's hairpins with the path ahead drawn in green">U-turn</button>
+          <button type="button" aria-pressed="true" class="is-active" data-id="CASnObq0pI8" data-poster="poster_nn_tracker.jpg"
+            data-badge="NN tracker simulation &middot; 0:35" data-label="Play the learning-based controller simulation video" data-bili="https://b23.tv/INTonYQ"
+            data-alt="MuJoCo view of the drone flying through orange gates with the path ahead drawn in green">Circle</button>
+          <button type="button" aria-pressed="false" data-id="wqQxFQbaLwc" data-poster="poster_nn_lemniscate.jpg"
+            data-badge="NN tracker simulation &middot; 0:38" data-label="Play the learning-based controller simulation video on the lemniscate track"
+            data-alt="MuJoCo view of the drone flying the figure-eight lemniscate track with the path ahead drawn in green">Lemniscate</button>
+        </div>
         <button class="pj-yt" type="button" data-id="CASnObq0pI8" aria-label="Play the learning-based controller simulation video">
           <img src="{{ A }}poster_nn_tracker.jpg" alt="MuJoCo view of the drone flying through orange gates with the path ahead drawn in green" loading="lazy">
           <span class="play" aria-hidden="true"></span>
           <span class="badge">NN tracker simulation &middot; 0:35</span>
         </button>
         <div class="pj-video-links">
-          <a href="https://youtu.be/CASnObq0pI8"><i class="fa-brands fa-youtube"></i> YouTube</a>
-          <a href="https://b23.tv/INTonYQ"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
+          <a class="pj-link-yt" href="https://youtu.be/CASnObq0pI8"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a class="pj-link-bili" href="https://b23.tv/INTonYQ"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
         </div>
-        <p>Recorded with the earlier version (an ensemble of five 64&times;64 networks); the green curve is the 2.8&nbsp;m of path the network sees.</p>
+        <p>The green curve is the 2.8&nbsp;m of path the network sees.</p>
       </div>
       <div class="pj-video-card">
         <h3>Real-World Deployment</h3>
@@ -620,3 +642,48 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     </ol>
   </div>
 </section>
+
+<script>
+  // Track switcher of the two simulation cards (U-turn / circle / lemniscate). Each card is
+  // independent. The layout's click-to-play reads data-id when the poster is clicked, so before
+  // playback only the poster, badge and links change; during playback the new video starts.
+  (function () {
+    var base = "{{ A }}";
+    document.querySelectorAll(".pj-track-card").forEach(function (card) {
+      var box = card.querySelector(".pj-yt");
+      var yt = card.querySelector(".pj-link-yt");
+      var bili = card.querySelector(".pj-link-bili");
+      var tabs = card.querySelectorAll(".pj-track-tabs button");
+      window.addEventListener("load", function () {
+        tabs.forEach(function (b) { new Image().src = base + b.dataset.poster; });
+      });
+      tabs.forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (b.classList.contains("is-active")) return;
+          tabs.forEach(function (o) {
+            o.classList.toggle("is-active", o === b);
+            o.setAttribute("aria-pressed", o === b ? "true" : "false");
+          });
+          box.dataset.id = b.dataset.id;
+          box.setAttribute("aria-label", b.dataset.label);
+          yt.href = "https://youtu.be/" + b.dataset.id;
+          if (b.dataset.bili) bili.href = b.dataset.bili;
+          bili.hidden = !b.dataset.bili;
+          if (box.classList.contains("is-playing")) {
+            var iframe = document.createElement("iframe");
+            iframe.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.id + "?autoplay=1&rel=0";
+            iframe.title = b.dataset.label;
+            iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+            iframe.allowFullscreen = true;
+            box.replaceChildren(iframe);
+          } else {
+            var img = box.querySelector("img");
+            img.src = base + b.dataset.poster;
+            img.alt = b.dataset.alt;
+            box.querySelector(".badge").textContent = b.dataset.badge;
+          }
+        });
+      });
+    });
+  })();
+</script>
