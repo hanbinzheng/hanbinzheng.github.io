@@ -6,6 +6,8 @@ The page is built by Jekyll at _site/project/ece484site/index.html. This script 
 site/static/ and copies the assets the page uses. GitHub Actions in the team repository then
 publishes site/ as it is.
 
+    # _projects/ece484site.html has `published: false` on the personal site: set it to true,
+    # build, export, then set it back.
     bundle exec jekyll build        # or keep `jekyll serve` running
     python3 bin/export_team_site.py ~/Desktop/fa26_ece484_final_project_site_team_ZJUI_Meta
 """
@@ -40,7 +42,6 @@ def main(team_repo: str) -> None:
     </div>
     <ul class="site-menu">
       <li><a href="{CODE_URL}" target="_blank" rel="noopener">code</a></li>
-      <li><a href="{COURSE_URL}" target="_blank" rel="noopener">course</a></li>
     </ul>
   </nav>
 </header>'''

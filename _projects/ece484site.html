@@ -1,5 +1,6 @@
 ---
 layout: project-base
+published: false   # hidden: the page now lives on the team site (bin/export_team_site.py); set true to rebuild or restore
 title: "Crazyflie: MPCC and a Distilled Neural Tracker for Drone Racing"
 date: 2026-11-13
 description: A Crazyflie 2.1 races through gates at up to 2.8 m/s with a contouring MPC (MPCC) and a neural tracker distilled from it. Under every stress test of the course README, MPCC finishes 495 of 506 races and the network 468.
@@ -33,11 +34,10 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     <div class="pj-affils" style="margin-top: 2px; color: var(--pj-muted); font-size: 0.95rem">Team ZJUI Meta</div>
 
     <div class="pj-buttons">
-      <a class="pj-btn" href="{{ team_site }}"><i class="fa-solid fa-globe"></i><span>Team Site</span></a>
-      <a class="pj-btn" href="{{ A }}mpcc_report.pdf"><i class="fa-solid fa-file-pdf"></i><span>MPCC Report</span></a>
-      <a class="pj-btn" href="{{ A }}mpcc_solver_tutorial.pdf"><i class="fa-solid fa-file-pdf"></i><span>Solver Tutorial</span></a>
-      <a class="pj-btn" href="{{ A }}distill_report.pdf"><i class="fa-solid fa-file-pdf"></i><span>Distillation Report</span></a>
       <a class="pj-btn" href="https://safeautonomy-illinois.github.io/ece484-site/fall-2026/projects/quadrotor/"><i class="fa-solid fa-graduation-cap"></i><span>Course Project</span></a>
+      <a class="pj-btn" href="https://github.com/safeautonomy-illinois-students/fa26_ece484_final_project_code_team_ZJUI_Meta"><i class="fa-brands fa-github"></i><span>Code</span></a>
+      <a class="pj-btn" href="{{ A }}mpcc_report.pdf"><i class="fa-solid fa-file-pdf"></i><span>MPCC Report</span></a>
+      <a class="pj-btn" href="{{ A }}distill_report.pdf"><i class="fa-solid fa-file-pdf"></i><span>Distillation Report</span></a>
     </div>
   </div>
 </section>
@@ -76,13 +76,13 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   <div class="pj-container">
     <div class="pj-videos" style="margin-top: 28px">
       <div class="pj-video-card">
-        <button class="pj-yt" type="button" data-id="QPrwVI7I2ZM" aria-label="Play the final demo video">
+        <button class="pj-yt" type="button" data-id="Kx0sozbuBfo" aria-label="Play the final demo video">
           <img src="{{ A }}poster_final_demo.jpg" alt="Lab with four ring gates on stands over blue floor mats, one of them raised to 1.4 m, where the real Crazyflie flies the final demo" loading="lazy">
           <span class="play" aria-hidden="true"></span>
           <span class="badge">MPCC final demo &middot; 0:18</span>
         </button>
         <div class="pj-video-links">
-          <a href="https://youtu.be/QPrwVI7I2ZM"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a href="https://youtu.be/Kx0sozbuBfo"><i class="fa-brands fa-youtube"></i> YouTube</a>
           <a href="https://b23.tv/w9y7aDE"><i class="fa-brands fa-bilibili"></i> Bilibili</a>
         </div>
       </div>
@@ -478,24 +478,24 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
     <div class="pj-videos rs-pair" style="margin-bottom: 34px">
       <div class="pj-video-card">
         <h3>MPCC</h3>
-        <button class="pj-yt" type="button" data-id="XhairU42S1o" aria-label="Play the MPCC deployment video">
+        <button class="pj-yt" type="button" data-id="ovnvezbnGBQ" aria-label="Play the MPCC deployment video">
           <img src="{{ A }}poster_mpcc_deploy.jpg" alt="Lab with four ring gates on stands over blue floor mats, where the real Crazyflie flies the course" loading="lazy">
           <span class="play" aria-hidden="true"></span>
-          <span class="badge">MPCC &middot; 0:48</span>
+          <span class="badge">MPCC &middot; 0:42</span>
         </button>
         <div class="pj-video-links">
-          <a class="pj-link-yt" href="https://youtu.be/XhairU42S1o"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a class="pj-link-yt" href="https://youtu.be/ovnvezbnGBQ"><i class="fa-brands fa-youtube"></i> YouTube</a>
         </div>
       </div>
       <div class="pj-video-card">
         <h3>Distilled network</h3>
-        <button class="pj-yt" type="button" data-id="VEDSluOzLVg" aria-label="Play the distilled-network deployment video">
+        <button class="pj-yt" type="button" data-id="2LtM3AGWXLg" aria-label="Play the distilled-network deployment video">
           <img src="{{ A }}poster_nn_deploy.jpg" alt="Lab with four ring gates on stands over blue floor mats, where the real Crazyflie flies the course with the distilled network" loading="lazy">
           <span class="play" aria-hidden="true"></span>
-          <span class="badge">Distilled network &middot; 0:54</span>
+          <span class="badge">Distilled network &middot; 0:48</span>
         </button>
         <div class="pj-video-links">
-          <a class="pj-link-yt" href="https://youtu.be/VEDSluOzLVg"><i class="fa-brands fa-youtube"></i> YouTube</a>
+          <a class="pj-link-yt" href="https://youtu.be/2LtM3AGWXLg"><i class="fa-brands fa-youtube"></i> YouTube</a>
         </div>
 
       </div>
@@ -704,7 +704,7 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
   author = {Zheng, Hanbin and Wang, Shengrui and Wang, Siyuan and Li, Xiang},
   note   = {ECE 484 Final Project, University of Illinois Urbana-Champaign},
   year   = {2026},
-  url    = {https://hanbinzheng.github.io/project/crazyflie/}
+  url    = {https://safeautonomy-illinois-students.github.io/fa26_ece484_final_project_site_team_ZJUI_Meta/}
 }</code></pre>
     </div>
   </div>
