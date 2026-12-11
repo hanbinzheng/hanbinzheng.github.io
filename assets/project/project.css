@@ -528,6 +528,16 @@ a:hover {
   color: var(--pj-title);
 }
 
+/* track switcher inside a video card (crazyflie simulation videos) */
+.pj-track-tabs {
+  margin-bottom: 12px;
+}
+
+.pj-track-tabs button {
+  padding: 4px 14px;
+  font-size: 14px;
+}
+
 /* ---------- figures ---------- */
 
 .pj-figure {
