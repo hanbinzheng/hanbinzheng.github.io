@@ -162,6 +162,10 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
         attitude and thrust command, and the Crazyflie's onboard flight controller tracks it. In simulation, crazyflow replaces the hardware
         and the controller runs unchanged. To narrow the sim-to-real gap, we also remodelled the simulator's square gates as the lab's ring gates.
       </p>
+      <p>
+        <strong>Safety.</strong> A kill switch (SPACE) and a watchdog that trips after 100&nbsp;ms without a motion-capture pose cut the motors at once;
+        if the drone leaves the safety box set in the track file, the run stops and the drone lands.
+      </p>
     </div>
 
     <figure class="pj-figure" id="sys-fig">
@@ -684,7 +688,7 @@ card_tags: [quadrotor, model predictive control, imitation learning, DAgger, aca
           <tr><td>Pitch</td><td>Project website published</td><td class="ms-ok">&#10003;</td><td>this page</td></tr>
           <tr><td>Simulation</td><td>Attitude-based and state-based controllers</td><td class="ms-ok">&#10003;</td><td>MPCC and the distilled network (attitude); a state-mode position controller</td></tr>
           <tr><td>Check-in</td><td>Successful simulation runs on the basic tracks</td><td class="ms-ok">&#10003;</td><td><a href="#results">simulation videos</a>: five laps on all three tracks</td></tr>
-          <tr><td>Check-in</td><td>Hardware deployment, with kill switch and stale-pose watchdog</td><td class="ms-ok">&#10003;</td><td><a href="#results">deployment videos</a>: five laps through four ring gates</td></tr>
+          <tr><td>Check-in</td><td>Hardware deployment, with kill switch and stale-pose watchdog</td><td class="ms-ok">&#10003;</td><td><a href="#results">deployment videos</a>: five laps through four ring gates; <a href="#system">safety layer</a></td></tr>
           <tr><td>Final</td><td>Simulation stress test: every listed challenge</td><td class="ms-ok">&#10003;</td><td><a href="#evaluation">stress tests</a>: MPCC 495/506, network 468/506</td></tr>
           <tr><td>Final</td><td>Final race on the real drone</td><td class="ms-ok">&#10003;</td><td><a href="#final-demo">final demo</a>: three laps in 16.72&nbsp;s, no collisions</td></tr>
         </tbody>

@@ -62,6 +62,8 @@ def main(team_repo: str) -> None:
                   r"\g<1>" + TEAM_URL + r"static/\2\3", html)
 
     # assets: one flat static/ folder next to index.html
+    # The author link points at the personal site's root, which is a 404 on the team site
+    html = html.replace('<a href="/">Hanbin Zheng</a>', '<a href="https://hanbinzheng.github.io/">Hanbin Zheng</a>')
     html = html.replace("/assets/project/crazyflie/", "static/")
     html = html.replace("/assets/project/project.css", "static/project.css")
     html = html.replace("/assets/blog/header.css", "static/header.css")
